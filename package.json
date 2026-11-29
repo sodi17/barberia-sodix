@@ -1,0 +1,26 @@
+{
+  "name": "barberia-sodix",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start:backend": "pnpm --filter backend start:dev",
+    "start:backend:exposed": "pnpm --filter backend start:dev:exposed",
+    "start:frontend": "pnpm --filter frontend dev",
+    "start:frontend:exposed": "pnpm --filter frontend dev:exposed",
+    "ngrok": "node scripts/ngrok.js",
+    "lint": "pnpm --recursive run lint",
+    "format": "pnpm --recursive run format",
+    "test": "pnpm --recursive run test",
+    "test:e2e": "playwright test",
+    "db:clean": "pnpm --filter backend db:clean"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@ngrok/ngrok": "^1.7.0",
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^24.13.3"
+  }
+}

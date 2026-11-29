@@ -1,0 +1,22 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  '@swc/core': true
+  argon2: true
+  esbuild: true
+  ngrok: true
+  unrs-resolver: true
+  vue-demi: true
+overrides:
+  proxy-addr: '^2.0.8'
+  tinypool: '^2.1.2'
+  shell-quote: '^1.11.0'
+  source-map-js: '^1.2.2'
+  postcss-selector-parser: '^7.1.6'
+  '@vue/server-renderer': '^3.5.42'
+  nanoid: '^3.3.18'
+  qs: '^6.16.0'
+  fast-uri: '^3.1.8'
+  js-yaml: '^4.3.2'
+  kysely: '^0.28.17'

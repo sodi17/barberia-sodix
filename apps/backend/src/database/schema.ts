@@ -1,0 +1,114 @@
+import type { ColumnType, Generated } from 'kysely';
+
+export type RolUsuario = 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR';
+export type EstadoReserva =
+  'PENDIENTE_PAGO' | 'CONFIRMADA' | 'COMPLETADA' | 'CANCELADA' | 'NO_SHOW';
+export type MedioPago = 'TARJETA' | 'YAPE' | 'EFECTIVO';
+export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REEMBOLSADO' | 'ANULADO';
+export type TipoExcepcion = 'CIERRE' | 'HORARIO_ESPECIAL';
+
+export interface UsuariosTable {
+  id: Generated<string>;
+  nombre: string;
+  email: string;
+  telefono: string | null;
+  password_hash: string | null;
+  rol: RolUsuario;
+  activo: Generated<boolean>;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface CuentasExternasTable {
+  id: Generated<string>;
+  usuario_id: string;
+  proveedor: string;
+  id_externo: string;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface PerfilesPeluqueroTable {
+  usuario_id: string;
+  especialidad: string | null;
+  bio: string | null;
+  foto_url: string | null;
+}
+
+export interface ServiciosTable {
+  id: Generated<string>;
+  nombre: string;
+  descripcion: string | null;
+  duracion_minutos: number;
+  precio: string;
+  activo: Generated<boolean>;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface HorariosLaboralesTable {
+  id: Generated<string>;
+  peluquero_id: string;
+  dia_semana: number;
+  hora_inicio: string;
+  hora_fin: string;
+}
+
+export interface ExcepcionesHorarioTable {
+  id: Generated<string>;
+  peluquero_id: string | null;
+  fecha: ColumnType<Date, Date | string, Date | string>;
+  tipo: TipoExcepcion;
+  hora_inicio: string | null;
+  hora_fin: string | null;
+  motivo: string | null;
+}
+
+export interface ReservasTable {
+  id: Generated<string>;
+  cliente_id: string;
+  peluquero_id: string;
+  servicio_id: string;
+  fecha_hora_inicio: ColumnType<Date, Date | string, Date | string>;
+  fecha_hora_fin: ColumnType<Date, Date | string, Date | string>;
+  precio_snapshot: string;
+  duracion_snapshot_minutos: number;
+  estado: Generated<EstadoReserva>;
+  reserva_origen_id: string | null;
+  reprogramada_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null | undefined>;
+  contador_reprogramaciones: ColumnType<number, number | undefined, number | undefined>;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface PagosTable {
+  id: Generated<string>;
+  reserva_id: string;
+  monto_abono: string;
+  saldo_pendiente: Generated<string>;
+  medio_pago: MedioPago;
+  estado: Generated<EstadoPago>;
+  culqi_charge_id: string | null;
+  culqi_refund_id: string | null;
+  monto_reembolsado: string | null;
+  monto_retenido: string | null;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface ConfiguracionTable {
+  clave: string;
+  valor: string;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
+export interface Database {
+  usuarios: UsuariosTable;
+  cuentas_externas: CuentasExternasTable;
+  perfiles_peluquero: PerfilesPeluqueroTable;
+  servicios: ServiciosTable;
+  horarios_laborales: HorariosLaboralesTable;
+  excepciones_horario: ExcepcionesHorarioTable;
+  reservas: ReservasTable;
+  pagos: PagosTable;
+  configuracion: ConfiguracionTable;
+}

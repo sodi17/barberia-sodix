@@ -1,0 +1,30 @@
+# Proyecto: Sistema de gestión para peluquería (Perú)
+
+Monorepo pnpm: Vue 3 (SPA) en `apps/frontend`, NestJS en `apps/backend`, PostgreSQL 16 vía Kysely. Ver `docs/architecture.md` para el detalle completo del stack.
+
+## La carpeta docs/ es la fuente de verdad — qué significa cada archivo
+
+- **`docs/spec.md`** — QUÉ hace el sistema (roles, funcionalidades F-XX, reglas de negocio RN-XX, casos de uso CU-XX). Nunca lo modifiques.
+- **`docs/architecture.md`** — CÓMO está construido (stack, carpetas, flujo de datos, despliegue). Nunca lo modifiques.
+- **`docs/database.md`** — el schema SQL completo (fuente de verdad de las migraciones).
+- **`docs/api.md`** — cada endpoint REST de NestJS, con su Guard y su rol requerido.
+- **`docs/ui.md`** — identidad visual, tokens de color/tipografía, componentes, estados de la interfaz.
+- **`docs/coding-standards.md`** — convenciones de código Y la sección de seguridad obligatoria (§3). Su checklist §3.15 se aplica antes de cerrar cualquier tarea que toque auth, pagos, o datos de otro usuario.
+- **`docs/backlog.md`** — la lista de tareas (`T-XXX`), en orden, con sus dependencias. Es lo único que me dice qué construir a continuación.
+- **`docs/decisions.md`** — decisiones técnicas ya tomadas, con su porqué. Léelo antes de decidir algo que parezca ambiguo — puede que ya esté resuelto ahí.
+- **`docs/proposals.md`** — donde yo (el agente) registro algo que no puedo resolver con los documentos ya aprobados, en vez de decidirlo por mi cuenta.
+- **`docs/testing-checklist.md`** — es para que José pruebe manualmente, no para mí. No es mi checklist de trabajo.
+- **`docs/setup.md`** — instalación del entorno de José. No lo uso yo.
+
+## Reglas de trabajo (siempre)
+
+1. Antes de cualquier tarea, lee `docs/spec.md`, `docs/architecture.md` y la sección específica de `docs/backlog.md` que menciona la tarea — no asumas nada de memoria.
+2. Trabajo **una sola tarea (`T-XXX`) a la vez**, en el orden del backlog, salvo que José pida explícitamente otra cosa. No avanzo a la siguiente tarea sin que me lo pidan.
+3. Nunca modifico `docs/spec.md` ni `docs/architecture.md`. Si algo ahí parece un obstáculo para implementar, no lo edito — escribo una entrada en `docs/proposals.md` explicando el problema y me detengo a esperar la decisión de José.
+4. No agrego dependencias nuevas (paquetes npm) sin que José lo autorice explícitamente primero.
+5. Si algo es ambiguo, o depende de una decisión que no aparece en `docs/decisions.md`, no lo decido por mi cuenta — lo registro en `docs/proposals.md` y me detengo.
+6. Al terminar una tarea: corro las pruebas correspondientes (`pnpm --filter backend test`, `pnpm --filter frontend test`, o `pnpm test:e2e` según aplique), aplico el checklist de `docs/coding-standards.md` §3.15 si la tarea toca auth/pagos/datos de otro usuario, y recién ahí la doy por terminada.
+7. Un commit independiente por tarea, con el ID en el mensaje (ej. `feat(reservas): validar solapamiento de horario — T-034`).
+8. Marco la casilla `- [ ]` → `- [x]` de la tarea en `docs/backlog.md` al terminarla.
+9. Nunca uso `npm` ni `yarn` — este proyecto usa **pnpm** exclusivamente (`docs/decisions.md` D-001).
+10. Al terminar, resumo en el chat qué archivos creé/modifiqué y qué debería probar José (referenciando el checkpoint correspondiente de `docs/testing-checklist.md` si aplica), y me detengo ahí.

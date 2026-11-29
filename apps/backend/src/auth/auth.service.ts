@@ -1,0 +1,208 @@
+import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import type { Response } from 'express';
+import type { Kysely } from 'kysely';
+import type { LoginInput, RegisterInput } from '@barberia-sodix/shared';
+import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import type { Database } from '../database/schema';
+import { PasswordService } from './password.service';
+import { TokenService } from './token.service';
+import { UsuariosRepository } from './usuarios.repository';
+import { CuentasExternasRepository } from './cuentas-externas.repository';
+import { AUTH_COOKIE_NAME, CLEAR_COOKIE_OPTIONS, COOKIE_OPTIONS } from './constants';
+import type { GoogleUserPayload } from './strategies/google.strategy';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(DATABASE_CONNECTION)
+    private readonly db: Kysely<Database>,
+    private readonly usuariosRepository: UsuariosRepository,
+    private readonly cuentasExternasRepository: CuentasExternasRepository,
+    private readonly passwordService: PasswordService,
+    private readonly tokenService: TokenService,
+  ) {}
+
+  async registrar(dto: RegisterInput) {
+    const password_hash = await this.passwordService.hashPassword(dto.password);
+
+    try {
+      const usuario = await this.usuariosRepository.crear({
+        nombre: dto.nombre,
+        email: dto.email,
+        telefono: dto.telefono,
+        password_hash,
+        rol: 'CLIENTE',
+      });
+
+      return {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        email: usuario.email,
+        telefono: usuario.telefono,
+        rol: usuario.rol,
+        createdAt: usuario.created_at,
+      };
+    } catch (error: any) {
+      if (error?.code === '23505') {
+        const constraint = error?.constraint;
+        if (constraint === 'usuarios_email_key') {
+          throw new ConflictException({
+            error: {
+              code: 'EMAIL_ALREADY_EXISTS',
+              message: 'El correo electrónico ya está registrado.',
+            },
+          });
+        }
+        if (constraint === 'usuarios_telefono_key') {
+          throw new ConflictException({
+            error: {
+              code: 'PHONE_ALREADY_EXISTS',
+              message: 'El número de teléfono ya está registrado.',
+            },
+          });
+        }
+      }
+      throw error;
+    }
+  }
+
+  async login(dto: LoginInput, res: Response) {
+    const usuario = await this.usuariosRepository.buscarPorEmail(dto.email);
+
+    if (!usuario) {
+      throw new UnauthorizedException({
+        error: {
+          code: 'INVALID_CREDENTIALS',
+          message: 'Credenciales inválidas.',
+        },
+      });
+    }
+
+    const esPasswordValida = await this.passwordService.verifyPassword(
+      usuario.password_hash,
+      dto.password,
+    );
+
+    if (!esPasswordValida) {
+      throw new UnauthorizedException({
+        error: {
+          code: 'INVALID_CREDENTIALS',
+          message: 'Credenciales inválidas.',
+        },
+      });
+    }
+
+    if (!usuario.activo) {
+      throw new UnauthorizedException({
+        error: {
+          code: 'ACCOUNT_DISABLED',
+          message: 'Tu cuenta ha sido desactivada.',
+        },
+      });
+    }
+
+    const token = await this.tokenService.signToken({
+      sub: usuario.id,
+      email: usuario.email,
+      rol: usuario.rol,
+      nombre: usuario.nombre,
+    });
+
+    res.cookie(AUTH_COOKIE_NAME, token, COOKIE_OPTIONS);
+
+    return {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      email: usuario.email,
+      telefono: usuario.telefono,
+      rol: usuario.rol,
+    };
+  }
+
+  async loginConGoogle(payload: GoogleUserPayload) {
+    const cuentaExterna = await this.cuentasExternasRepository.buscarPorProveedorYIdExterno(
+      'GOOGLE',
+      payload.googleId,
+    );
+
+    let usuario: any = null;
+
+    if (cuentaExterna) {
+      usuario = await this.usuariosRepository.buscarPorId(cuentaExterna.usuario_id);
+    } else {
+      const usuarioExistente = await this.usuariosRepository.buscarPorEmail(payload.email);
+
+      if (usuarioExistente) {
+        if (!payload.emailVerified) {
+          throw new UnauthorizedException({
+            error: {
+              code: 'UNVERIFIED_EMAIL',
+              message:
+                'El correo electrónico de Google debe estar verificado para poder vincular la cuenta.',
+            },
+          });
+        }
+
+        await this.cuentasExternasRepository.crear({
+          usuario_id: usuarioExistente.id,
+          proveedor: 'GOOGLE',
+          id_externo: payload.googleId,
+        });
+
+        usuario = usuarioExistente;
+      } else {
+        usuario = await this.db.transaction().execute(async (trx) => {
+          const nuevoUsuario = await this.usuariosRepository.crear(
+            {
+              nombre: payload.nombre,
+              email: payload.email,
+              telefono: null,
+              password_hash: null,
+              rol: 'CLIENTE',
+            },
+            trx,
+          );
+
+          await this.cuentasExternasRepository.crear(
+            {
+              usuario_id: nuevoUsuario.id,
+              proveedor: 'GOOGLE',
+              id_externo: payload.googleId,
+            },
+            trx,
+          );
+
+          return nuevoUsuario;
+        });
+      }
+    }
+
+    if (!usuario || !usuario.activo) {
+      throw new UnauthorizedException({
+        error: {
+          code: 'ACCOUNT_DISABLED',
+          message: 'Tu cuenta ha sido desactivada.',
+        },
+      });
+    }
+
+    const token = await this.tokenService.signToken({
+      sub: usuario.id,
+      email: usuario.email,
+      rol: usuario.rol,
+      nombre: usuario.nombre,
+    });
+
+    return {
+      usuario,
+      token,
+    };
+  }
+
+  async logout(res: Response) {
+    res.clearCookie(AUTH_COOKIE_NAME, CLEAR_COOKIE_OPTIONS);
+    return {
+      message: 'Sesión cerrada correctamente.',
+    };
+  }
+}

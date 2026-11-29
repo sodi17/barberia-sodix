@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans antialiased bg-bg-operational text-ink-operational;
+  }
+
+  /* T-080: Respetar preferencia de reducción de movimiento del sistema */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* T-079: Estilo base de foco visible accesible para teclado */
+  :focus-visible {
+    outline: 2px solid var(--color-accent, #c9a24b);
+    outline-offset: 2px;
+  }
+}
