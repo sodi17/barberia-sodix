@@ -1,0 +1,7 @@
+{
+  "routes": {
+    "/api/:path*": {
+      "to": "https://barberia-sodix-api.onrender.com/api/:path*"
+    }
+  }
+}
