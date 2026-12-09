@@ -30,12 +30,13 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
+const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 const googleAuthUrl = computed(() => {
   const redirect = (route?.query?.redirect as string) || '';
   if (redirect && redirect.startsWith('/')) {
-    return `/api/auth/google?state=${encodeURIComponent(redirect)}`;
+    return `${apiBaseUrl}/api/auth/google?state=${encodeURIComponent(redirect)}`;
   }
-  return '/api/auth/google';
+  return `${apiBaseUrl}/api/auth/google`;
 });
 </script>
