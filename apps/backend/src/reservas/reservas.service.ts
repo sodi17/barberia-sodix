@@ -872,8 +872,8 @@ export class ReservasService {
         return;
       }
 
-      if (!detalle.clienteEmail) {
-        this.logger.warn(`No se pudo enviar email de cancelación: cliente no tiene email en reserva ${reservaId}`);
+      if (!detalle.clienteEmail || detalle.clienteEmail.endsWith('@invitado.sodix.local')) {
+        this.logger.log(`Omitiendo envío de email de cancelación (reserva ${reservaId} sin correo de contacto)`);
         return;
       }
 

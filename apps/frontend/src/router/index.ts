@@ -72,7 +72,6 @@ const router = createRouter({
       path: '/reservar',
       name: 'reservar',
       component: Reservar,
-      meta: { requiresAuth: true, roles: ['CLIENTE'] },
     },
     {
       path: '/perfil',

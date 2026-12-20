@@ -224,7 +224,7 @@ describe('Reservar.vue & Wizard Steps 1-4 with Error Handling (T-037, T-038, T-0
     expect(wizardStore.fechaHoraInicio).toBe('');
   });
 
-  it('3. Redirects to login if user is not authenticated when continuing from Step 3', async () => {
+  it('3. Advances to Step 4 to show guest/Google/login options when user is not authenticated', async () => {
     const authStore = useAuthStore();
     authStore.user = null; // No autenticado
 
@@ -251,11 +251,9 @@ describe('Reservar.vue & Wizard Steps 1-4 with Error Handling (T-037, T-038, T-0
     const btnContinuar = wrapper.findAll('button').find((b) => b.text().includes('Continuar a Confirmación'));
     await btnContinuar!.trigger('click');
 
-    expect(pushMock).toHaveBeenCalledWith({
-      path: '/login',
-      query: { redirect: '/reservar' },
-    });
-    expect(wizardStore.pasoActual).toBe(3);
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(wizardStore.pasoActual).toBe(4);
+    expect(wrapper.text()).toContain('Como invitado');
   });
 
   it('4. Handles HORARIO_NO_DISPONIBLE error by staying on Step 3, showing message and clearing slot (T-040)', async () => {

@@ -58,6 +58,15 @@ export class UsuariosRepository {
       .executeTakeFirst();
   }
 
+  async buscarPorTelefono(telefono: string, trx?: Transaction<Database>) {
+    const executor = trx || this.db;
+    return executor
+      .selectFrom('usuarios')
+      .selectAll()
+      .where('telefono', '=', telefono)
+      .executeTakeFirst();
+  }
+
   async buscarPorId(id: string, trx?: Transaction<Database>) {
     const executor = trx || this.db;
     return executor

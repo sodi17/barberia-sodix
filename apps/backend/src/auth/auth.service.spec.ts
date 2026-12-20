@@ -21,7 +21,9 @@ describe('AuthService', () => {
     usuariosRepository = {
       crear: vi.fn(),
       buscarPorEmail: vi.fn(),
+      buscarPorTelefono: vi.fn(),
       buscarPorId: vi.fn(),
+      actualizarPerfil: vi.fn(),
     } as unknown as UsuariosRepository;
 
     cuentasExternasRepository = {
@@ -236,6 +238,58 @@ describe('AuthService', () => {
         CLEAR_COOKIE_OPTIONS,
       );
       expect(result).toEqual({ message: 'Sesión cerrada correctamente.' });
+    });
+  });
+
+  describe('ingresarComoInvitado', () => {
+    it('creates a guest client without password when email is omitted and sets auth cookie', async () => {
+      vi.spyOn(usuariosRepository, 'buscarPorTelefono').mockResolvedValue(undefined);
+      vi.spyOn(usuariosRepository, 'crear').mockResolvedValue({
+        id: 'guest-1',
+        nombre: 'Invitado Prueba',
+        email: 'invitado.987654321.abc123@invitado.sodix.local',
+        telefono: '987654321',
+        rol: 'CLIENTE',
+        activo: true,
+        created_at: new Date(),
+        updated_at: new Date(),
+      } as any);
+
+      const res = await authService.ingresarComoInvitado(
+        { nombre: 'Invitado Prueba', telefono: '987654321', email: '' },
+        mockResponse,
+      );
+
+      expect(usuariosRepository.crear).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nombre: 'Invitado Prueba',
+          telefono: '987654321',
+          password_hash: null,
+          rol: 'CLIENTE',
+        }),
+      );
+      expect(mockResponse.cookie).toHaveBeenCalledWith(
+        AUTH_COOKIE_NAME,
+        'mocked-jwt-token',
+        COOKIE_OPTIONS,
+      );
+      expect(res.id).toBe('guest-1');
+    });
+
+    it('throws ConflictException if email belongs to an existing registered user', async () => {
+      vi.spyOn(usuariosRepository, 'buscarPorEmail').mockResolvedValue({
+        id: 'usr-existing',
+        email: 'cliente@real.com',
+        password_hash: '$argon2id$hash',
+        rol: 'CLIENTE',
+      } as any);
+
+      await expect(
+        authService.ingresarComoInvitado(
+          { nombre: 'Otro', telefono: '999111222', email: 'cliente@real.com' },
+          mockResponse,
+        ),
+      ).rejects.toThrow(ConflictException);
     });
   });
 });

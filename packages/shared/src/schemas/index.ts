@@ -83,6 +83,18 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+export const guestAuthSchema = z
+  .object({
+    nombre: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(150),
+    telefono: z
+      .string()
+      .regex(/^\+?[1-9]\d{6,14}$/, 'Ingresa un número de celular válido'),
+    email: emailSchema.optional().or(z.literal('')),
+  })
+  .strict();
+
+export type GuestAuthInput = z.infer<typeof guestAuthSchema>;
+
 // ============================================
 // Horarios & Disponibilidad Schemas (F-10)
 // ============================================

@@ -1,7 +1,8 @@
+import * as crypto from 'crypto';
 import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Kysely } from 'kysely';
-import type { LoginInput, RegisterInput } from '@barberia-sodix/shared';
+import type { GuestAuthInput, LoginInput, RegisterInput } from '@barberia-sodix/shared';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
 import type { Database } from '../database/schema';
 import { PasswordService } from './password.service';
@@ -203,6 +204,94 @@ export class AuthService {
     res.clearCookie(AUTH_COOKIE_NAME, CLEAR_COOKIE_OPTIONS);
     return {
       message: 'Sesión cerrada correctamente.',
+    };
+  }
+
+  async ingresarComoInvitado(dto: GuestAuthInput, res: Response) {
+    const nombreLimpio = dto.nombre.trim();
+    const telefonoLimpio = dto.telefono.trim();
+    const emailLimpio = dto.email ? dto.email.trim().toLowerCase() : '';
+
+    // 1. Verificar si el email proporcionado ya pertenece a una cuenta registrada
+    if (emailLimpio) {
+      const porEmail = await this.usuariosRepository.buscarPorEmail(emailLimpio);
+      if (porEmail) {
+        const esCuentaInvitado =
+          !porEmail.password_hash && porEmail.email.endsWith('@invitado.sodix.local');
+        if (!esCuentaInvitado) {
+          throw new ConflictException({
+            error: {
+              code: 'ACCOUNT_EXISTS',
+              message:
+                'Ya existe una cuenta registrada con ese correo. Inicia sesión para continuar.',
+            },
+          });
+        }
+      }
+    }
+
+    // 2. Verificar si el teléfono ya pertenece a una cuenta
+    const porTelefono = await this.usuariosRepository.buscarPorTelefono(telefonoLimpio);
+    let usuario: any = null;
+
+    if (porTelefono) {
+      const esInvitadoPrevio =
+        !porTelefono.password_hash &&
+        porTelefono.email.endsWith('@invitado.sodix.local') &&
+        porTelefono.rol === 'CLIENTE';
+
+      if (!esInvitadoPrevio) {
+        throw new ConflictException({
+          error: {
+            code: 'ACCOUNT_EXISTS',
+            message:
+              'Ya existe una cuenta registrada con ese número de celular. Inicia sesión para continuar.',
+          },
+        });
+      }
+
+      if (!porTelefono.activo) {
+        throw new UnauthorizedException({
+          error: {
+            code: 'ACCOUNT_DISABLED',
+            message: 'Tu cuenta ha sido desactivada.',
+          },
+        });
+      }
+
+      usuario = await this.usuariosRepository.actualizarPerfil(porTelefono.id, {
+        nombre: nombreLimpio,
+        ...(emailLimpio ? { email: emailLimpio } : {}),
+      });
+    } else {
+      const emailFinal =
+        emailLimpio ||
+        `invitado.${telefonoLimpio.replace(/\D/g, '')}.${crypto.randomBytes(3).toString('hex')}@invitado.sodix.local`;
+
+      usuario = await this.usuariosRepository.crear({
+        nombre: nombreLimpio,
+        email: emailFinal,
+        telefono: telefonoLimpio,
+        password_hash: null,
+        rol: 'CLIENTE',
+      });
+    }
+
+    const token = await this.tokenService.signToken({
+      sub: usuario.id,
+      email: usuario.email,
+      rol: usuario.rol,
+      nombre: usuario.nombre,
+    });
+
+    res.cookie(AUTH_COOKIE_NAME, token, COOKIE_OPTIONS);
+
+    return {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      email: usuario.email,
+      telefono: usuario.telefono,
+      rol: usuario.rol,
     };
   }
 }

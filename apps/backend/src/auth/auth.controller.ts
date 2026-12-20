@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { loginSchema, registerSchema } from '@barberia-sodix/shared';
-import type { LoginInput, RegisterInput } from '@barberia-sodix/shared';
+import { guestAuthSchema, loginSchema, registerSchema } from '@barberia-sodix/shared';
+import type { GuestAuthInput, LoginInput, RegisterInput } from '@barberia-sodix/shared';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './guards/auth.guard';
 import { CustomThrottlerGuard } from '../common/guards/custom-throttler.guard';
@@ -35,6 +35,18 @@ export class AuthController {
   @UsePipes(new ZodValidationPipe(loginSchema))
   login(@Body() dto: LoginInput, @Res({ passthrough: true }) res: Response) {
     return this.authService.login(dto, res);
+  }
+
+  @Post('invitado')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(CustomThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @UsePipes(new ZodValidationPipe(guestAuthSchema))
+  ingresarComoInvitado(
+    @Body() dto: GuestAuthInput,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.authService.ingresarComoInvitado(dto, res);
   }
 
   @Get('google')

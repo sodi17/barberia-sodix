@@ -547,8 +547,139 @@
             </div>
           </div>
 
+          <!-- Pasarela de Pagos Culqi o Identificación de Invitado (Fase 6 — T-044 / T-045) -->
+          <div v-if="!authStore.isAuthenticated || !wizardStore.reservaCreada" class="mt-6 bg-bg-marketing/80 border border-border-marketing rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="space-y-1">
+              <h3 class="font-display text-lg font-bold text-ink-marketing uppercase tracking-wide">
+                ¿Cómo deseas confirmar tu reserva?
+              </h3>
+              <p class="text-xs text-muted-marketing">
+                No necesitas crear una cuenta para reservar. Elige una opción para habilitar el pago.
+              </p>
+            </div>
+
+            <!-- Tabs de identificación rápida -->
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                @click="modoIdentificacion = 'INVITADO'"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                :class="modoIdentificacion === 'INVITADO' ? 'bg-accent text-bg-marketing border-accent' : 'bg-surface-marketing text-ink-marketing border-border-marketing hover:bg-white/5'"
+              >
+                Como invitado
+              </button>
+              <button
+                type="button"
+                @click="modoIdentificacion = 'GOOGLE'"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                :class="modoIdentificacion === 'GOOGLE' ? 'bg-accent text-bg-marketing border-accent' : 'bg-surface-marketing text-ink-marketing border-border-marketing hover:bg-white/5'"
+              >
+                Con Google
+              </button>
+              <button
+                type="button"
+                @click="modoIdentificacion = 'CUENTA'"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer"
+                :class="modoIdentificacion === 'CUENTA' ? 'bg-accent text-bg-marketing border-accent' : 'bg-surface-marketing text-ink-marketing border-border-marketing hover:bg-white/5'"
+              >
+                Tengo cuenta
+              </button>
+            </div>
+
+            <!-- Opción 1: Invitado rápido -->
+            <form v-if="modoIdentificacion === 'INVITADO'" @submit.prevent="confirmarDatosInvitado" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1.5">
+                  <label class="text-xs font-bold text-ink-marketing block">Nombre de referencia *</label>
+                  <input
+                    v-model="guestForm.nombre"
+                    type="text"
+                    required
+                    minlength="2"
+                    placeholder="Ej. Carlos Pérez"
+                    class="w-full rounded-xl border border-border-marketing bg-surface-marketing px-3.5 py-2.5 text-sm text-ink-marketing focus:outline-none focus:border-accent"
+                  />
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-xs font-bold text-ink-marketing block">Celular *</label>
+                  <input
+                    v-model="guestForm.telefono"
+                    type="tel"
+                    required
+                    placeholder="Ej. 987654321"
+                    class="w-full rounded-xl border border-border-marketing bg-surface-marketing px-3.5 py-2.5 text-sm text-ink-marketing font-mono focus:outline-none focus:border-accent"
+                  />
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">
+                  Correo electrónico <span class="text-muted-marketing font-normal">(opcional)</span>
+                </label>
+                <input
+                  v-model="guestForm.email"
+                  type="email"
+                  placeholder="tucorreo@ejemplo.com"
+                  class="w-full rounded-xl border border-border-marketing bg-surface-marketing px-3.5 py-2.5 text-sm text-ink-marketing focus:outline-none focus:border-accent"
+                />
+                <p class="text-[11px] text-amber-300/90 flex items-center gap-1.5">
+                  <span>⚠ Si no ingresas tu correo, no podremos enviarte el comprobante ni los detalles de tu cita por email.</span>
+                </p>
+              </div>
+
+              <div v-if="errorInvitado" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                {{ errorInvitado }}
+              </div>
+
+              <button
+                type="submit"
+                :disabled="procesandoInvitado || creandoReserva"
+                class="w-full min-h-[44px] py-3 px-6 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {{ procesandoInvitado || creandoReserva ? 'Preparando pago...' : 'Continuar al pago' }}
+              </button>
+            </form>
+
+            <!-- Opción 2: Google -->
+            <div v-else-if="modoIdentificacion === 'GOOGLE'" class="space-y-3 text-center">
+              <p class="text-xs text-muted-marketing">
+                Inicia sesión en 1 clic con Google. Guardaremos tu horario elegido para que solo completes el pago al volver.
+              </p>
+              <a
+                :href="googleAuthUrl"
+                @click="guardarBorradorReserva"
+                class="w-full flex justify-center items-center gap-3 rounded-xl border border-[#E3DCCB] bg-white px-4 py-3 text-sm font-semibold text-[#1B1918] shadow-sm hover:bg-[#F5F1E8] transition-colors min-h-[44px]"
+              >
+                <span>Continuar con Google</span>
+              </a>
+            </div>
+
+            <!-- Opción 3: Login / Registro tradicional -->
+            <div v-else class="space-y-3">
+              <p class="text-xs text-muted-marketing">
+                Ingresa con tu cuenta o regístrate con contraseña sin perder el servicio, barbero y horario seleccionado.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  @click="irALoginConBorrador('/login')"
+                  class="py-2.5 px-4 rounded-xl bg-accent text-bg-marketing font-bold text-xs hover:bg-accent/90 cursor-pointer min-h-[44px]"
+                >
+                  Iniciar sesión con contraseña
+                </button>
+                <button
+                  type="button"
+                  @click="irALoginConBorrador('/registro')"
+                  class="py-2.5 px-4 rounded-xl bg-surface-marketing border border-border-marketing text-ink-marketing font-bold text-xs hover:bg-white/5 cursor-pointer min-h-[44px]"
+                >
+                  Crear cuenta nueva
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Pasarela de Pagos Culqi (Fase 6 — T-044 / T-045) -->
-          <div class="mt-6">
+          <div v-else class="mt-6">
             <CulqiCheckout
               :monto-abono="wizardStore.servicioSeleccionado?.precio || wizardStore.reservaCreada?.precioSnapshot || 0"
               :precio-total="wizardStore.servicioSeleccionado?.precio || wizardStore.reservaCreada?.precioSnapshot || 0"
@@ -767,6 +898,15 @@ const creandoReserva = ref(false);
 const errorCreacionReserva = ref<string | null>(null);
 const errorPago = ref<string | null>(null);
 
+// Flujo de invitado en Paso 4
+const BORRADOR_STORAGE_KEY = 'sodix_reserva_borrador';
+const modoIdentificacion = ref<'INVITADO' | 'GOOGLE' | 'CUENTA'>('INVITADO');
+const guestForm = ref({ nombre: '', telefono: '', email: '' });
+const procesandoInvitado = ref(false);
+const errorInvitado = ref<string | null>(null);
+const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const googleAuthUrl = `${apiBaseUrl}/api/auth/google?state=${encodeURIComponent('/reservar')}`;
+
 // Estado del contador regresivo (T-039)
 const segundosRestantes = ref<number>(0);
 const tiempoRestanteFormateado = ref<string>('00:00');
@@ -828,14 +968,28 @@ const onSlotSeleccionado = (slot: BloqueSeleccionadoEvent) => {
   });
 };
 
-const confirmarReservaPaso3 = async () => {
-  if (!wizardStore.puedeAvanzarPaso3) return;
-
-  if (!authStore.isAuthenticated) {
-    router.push({ path: '/login', query: { redirect: '/reservar' } });
-    return;
+const guardarBorradorReserva = () => {
+  try {
+    sessionStorage.setItem(
+      BORRADOR_STORAGE_KEY,
+      JSON.stringify({
+        servicioSeleccionado: wizardStore.servicioSeleccionado,
+        peluqueroSeleccionado: wizardStore.peluqueroSeleccionado,
+        fechaHoraInicio: wizardStore.fechaHoraInicio,
+        bloqueSeleccionado: wizardStore.bloqueSeleccionado,
+      }),
+    );
+  } catch {
+    // Ignorar errores de almacenamiento
   }
+};
 
+const irALoginConBorrador = (ruta: '/login' | '/registro') => {
+  guardarBorradorReserva();
+  router.push({ path: ruta, query: { redirect: '/reservar' } });
+};
+
+const crearReservaTemporal = async () => {
   try {
     creandoReserva.value = true;
     errorCreacionReserva.value = null;
@@ -855,7 +1009,7 @@ const confirmarReservaPaso3 = async () => {
     if (!res.ok) {
       const data = await res.json().catch(() => null);
       if (res.status === 401) {
-        router.push({ path: '/login', query: { redirect: '/reservar' } });
+        wizardStore.setPaso(4);
         return;
       }
       if (data?.error?.code === 'HORARIO_NO_DISPONIBLE' || res.status === 409) {
@@ -875,12 +1029,57 @@ const confirmarReservaPaso3 = async () => {
 
     const reservaData = await res.json();
     wizardStore.setReservaCreada(reservaData);
-    wizardStore.avanzarPaso();
+    wizardStore.setPaso(4);
     iniciarContadorRegresivo(reservaData.expiraEn);
   } catch (err: any) {
     errorCreacionReserva.value = err.message || 'Error al procesar la reserva temporal.';
   } finally {
     creandoReserva.value = false;
+  }
+};
+
+const confirmarReservaPaso3 = async () => {
+  if (!wizardStore.puedeAvanzarPaso3) return;
+
+  if (!authStore.isAuthenticated) {
+    wizardStore.setPaso(4);
+    return;
+  }
+
+  await crearReservaTemporal();
+};
+
+const confirmarDatosInvitado = async () => {
+  errorInvitado.value = null;
+  procesandoInvitado.value = true;
+
+  try {
+    const res = await fetch('/api/auth/invitado', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: guestForm.value.nombre.trim(),
+        telefono: guestForm.value.telefono.trim(),
+        email: guestForm.value.email.trim(),
+      }),
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(
+        data?.error?.message ||
+          data?.message ||
+          'No se pudo validar tus datos de invitado.',
+      );
+    }
+
+    authStore.user = data;
+    authStore.initialized = true;
+    await crearReservaTemporal();
+  } catch (err: any) {
+    errorInvitado.value = err?.message || 'Error al registrar datos de invitado.';
+  } finally {
+    procesandoInvitado.value = false;
   }
 };
 
@@ -990,9 +1189,30 @@ const onCulqiError = (errorMsg: string) => {
 onMounted(async () => {
   if (route.query.nuevo === 'true') {
     wizardStore.reiniciar();
+    sessionStorage.removeItem(BORRADOR_STORAGE_KEY);
   }
 
   await Promise.all([cargarServicios(), cargarPeluqueros()]);
+
+  const borradorRaw = sessionStorage.getItem(BORRADOR_STORAGE_KEY);
+  if (borradorRaw) {
+    try {
+      const borrador = JSON.parse(borradorRaw);
+      sessionStorage.removeItem(BORRADOR_STORAGE_KEY);
+      if (borrador?.servicioSeleccionado && borrador?.fechaHoraInicio) {
+        wizardStore.seleccionarServicio(borrador.servicioSeleccionado);
+        wizardStore.seleccionarPeluquero(borrador.peluqueroSeleccionado || null);
+        wizardStore.seleccionarFechaHora(borrador.fechaHoraInicio, borrador.bloqueSeleccionado);
+        if (authStore.isAuthenticated) {
+          await crearReservaTemporal();
+        } else {
+          wizardStore.setPaso(4);
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(BORRADOR_STORAGE_KEY);
+    }
+  }
 
   if (route.query.servicioId && typeof route.query.servicioId === 'string') {
     const srv = servicios.value.find((s) => s.id === route.query.servicioId);

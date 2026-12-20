@@ -355,8 +355,8 @@ export class PagosService {
       }
 
       const emailDestinatario = detalle.clienteEmail || clienteEmailFallback;
-      if (!emailDestinatario) {
-        this.logger.warn(`No se pudo enviar email de confirmación: destinatario no disponible para reserva ${reservaId}`);
+      if (!emailDestinatario || emailDestinatario.endsWith('@invitado.sodix.local')) {
+        this.logger.log(`Omitiendo envío de email de confirmación (reserva ${reservaId} sin correo de contacto)`);
         return;
       }
 
