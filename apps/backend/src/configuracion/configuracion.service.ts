@@ -5,6 +5,7 @@ import type {
   TipoAbono,
   AccionCancelacionTardia,
   TipoPenalizacionCancelacion,
+  TipoComisionBarbero,
   DesgloseCancelacionDto,
 } from '@barberia-sodix/shared';
 import { ConfiguracionRepository } from './configuracion.repository';
@@ -56,6 +57,18 @@ export class ConfiguracionService {
       0,
       Number(mapa['monto_fijo_penalizacion_cancelacion'] ?? 15),
     );
+    const tipoComisionBarbero: TipoComisionBarbero =
+      mapa['tipo_comision_barbero'] === 'MONTO_FIJO'
+        ? 'MONTO_FIJO'
+        : 'PORCENTAJE';
+    const porcentajeComisionBarbero = Math.min(
+      100,
+      Math.max(0, Number(mapa['porcentaje_comision_barbero'] ?? 0)),
+    );
+    const montoFijoComisionBarbero = Math.max(
+      0,
+      Number(mapa['monto_fijo_comision_barbero'] ?? 0),
+    );
 
     return {
       tipoAbono,
@@ -70,6 +83,9 @@ export class ConfiguracionService {
       tipoPenalizacionCancelacion,
       porcentajePenalizacionCancelacion,
       montoFijoPenalizacionCancelacion,
+      tipoComisionBarbero,
+      porcentajeComisionBarbero,
+      montoFijoComisionBarbero,
     };
   }
 
@@ -176,6 +192,32 @@ export class ConfiguracionService {
         throw new BadRequestException('El monto fijo de penalización no puede ser negativo');
       }
       aGuardar['monto_fijo_penalizacion_cancelacion'] = String(m);
+    }
+
+    if (input.tipoComisionBarbero !== undefined) {
+      if (
+        input.tipoComisionBarbero !== 'PORCENTAJE' &&
+        input.tipoComisionBarbero !== 'MONTO_FIJO'
+      ) {
+        throw new BadRequestException('El tipo de comisión debe ser PORCENTAJE o MONTO_FIJO');
+      }
+      aGuardar['tipo_comision_barbero'] = input.tipoComisionBarbero;
+    }
+
+    if (input.porcentajeComisionBarbero !== undefined) {
+      const p = Number(input.porcentajeComisionBarbero);
+      if (isNaN(p) || p < 0 || p > 100) {
+        throw new BadRequestException('El porcentaje de comisión debe estar entre 0 y 100');
+      }
+      aGuardar['porcentaje_comision_barbero'] = String(p);
+    }
+
+    if (input.montoFijoComisionBarbero !== undefined) {
+      const m = Number(input.montoFijoComisionBarbero);
+      if (isNaN(m) || m < 0) {
+        throw new BadRequestException('El monto fijo de comisión no puede ser negativo');
+      }
+      aGuardar['monto_fijo_comision_barbero'] = String(m);
     }
 
     await this.configRepo.actualizarValores(aGuardar);

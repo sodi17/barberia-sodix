@@ -1,6 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException, Optional } from '@nestjs/common';
 import type {
   AgrupacionPeriodo,
+  ComisionBarberoItemDto,
+  ComisionesBarberosResponse,
   ConsultaCitasPorPeriodoInput,
   ConsultaOcupacionPeluquerosInput,
   ConsultaServiciosMasSolicitadosInput,
@@ -12,6 +14,7 @@ import type {
   ReporteTasaNoShowResponse,
 } from '@barberia-sodix/shared';
 import { ReportesRepository } from './reportes.repository';
+import { ConfiguracionService } from '../configuracion/configuracion.service';
 
 function minutosDesdeHora(hhmm: string): number {
   if (!hhmm) return 0;
@@ -28,7 +31,11 @@ function formatearFechaISO(date: Date): string {
 
 @Injectable()
 export class ReportesService {
-  constructor(private readonly reportesRepo: ReportesRepository) {}
+  constructor(
+    private readonly reportesRepo: ReportesRepository,
+    @Optional()
+    private readonly configService?: ConfiguracionService,
+  ) {}
 
   /**
    * Parsea y valida el rango de fechas para reportes.
@@ -258,6 +265,98 @@ export class ReportesService {
       totalMinutosOcupados,
       tasaOcupacionPromedio,
       peluqueros: resultadoPeluqueros,
+    };
+  }
+
+  /**
+   * Calcula las comisiones a pagar a cada barbero en un período según la configuración global.
+   */
+  async comisionesPorBarbero(
+    desdeParam?: string,
+    hastaParam?: string,
+  ): Promise<ComisionesBarberosResponse> {
+    const hoyLima = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const desdeStr = desdeParam || `${hoyLima.slice(0, 7)}-01`;
+    const hastaStr = hastaParam || hoyLima;
+
+    const desde = new Date(`${desdeStr}T00:00:00-05:00`);
+    const hasta = new Date(`${hastaStr}T23:59:59.999-05:00`);
+
+    if (isNaN(desde.getTime()) || isNaN(hasta.getTime()) || desde > hasta) {
+      throw new BadRequestException('Rango de fechas inválido para comisiones.');
+    }
+
+    const [config, peluquerosDb, mapaProduccion] = await Promise.all([
+      this.configService
+        ? this.configService.obtenerConfiguracionAdmin()
+        : Promise.resolve({
+            tipoComisionBarbero: 'PORCENTAJE' as const,
+            porcentajeComisionBarbero: 0,
+            montoFijoComisionBarbero: 0,
+          }),
+      this.reportesRepo.listarPeluqueros(),
+      this.reportesRepo.obtenerProduccionPorPeluquero(desde, hasta),
+    ]);
+
+    const tipo = config.tipoComisionBarbero;
+    const porcentaje = config.porcentajeComisionBarbero;
+    const montoFijo = config.montoFijoComisionBarbero;
+
+    const barberos: ComisionBarberoItemDto[] = peluquerosDb.map((p) => {
+      const prod = mapaProduccion.get(p.id) || {
+        citasCompletadas: 0,
+        citasConfirmadas: 0,
+        ingresosGenerados: 0,
+      };
+      const totalCitas = prod.citasCompletadas + prod.citasConfirmadas;
+      const ingresosGenerados = Number(prod.ingresosGenerados.toFixed(2));
+
+      const comisionBruta =
+        tipo === 'MONTO_FIJO'
+          ? totalCitas * montoFijo
+          : ingresosGenerados * (porcentaje / 100);
+      const comisionAPagar = Number(comisionBruta.toFixed(2));
+      const gananciaLocal = Number((ingresosGenerados - comisionAPagar).toFixed(2));
+
+      return {
+        peluqueroId: p.id,
+        peluqueroNombre: p.nombre,
+        peluqueroEmail: p.email,
+        citasCompletadas: prod.citasCompletadas,
+        citasConfirmadas: prod.citasConfirmadas,
+        totalCitas,
+        ingresosGenerados,
+        comisionAPagar,
+        gananciaLocal,
+      };
+    });
+
+    const totalCitasComputables = barberos.reduce((acc, b) => acc + b.totalCitas, 0);
+    const totalIngresosGenerados = Number(
+      barberos.reduce((acc, b) => acc + b.ingresosGenerados, 0).toFixed(2),
+    );
+    const totalAPagarBarberos = Number(
+      barberos.reduce((acc, b) => acc + b.comisionAPagar, 0).toFixed(2),
+    );
+    const gananciaNetaLocal = Number(
+      (totalIngresosGenerados - totalAPagarBarberos).toFixed(2),
+    );
+
+    return {
+      desde: desdeStr,
+      hasta: hastaStr,
+      reglaAplicada: {
+        tipo,
+        porcentaje,
+        montoFijo,
+      },
+      totales: {
+        totalCitasComputables,
+        totalIngresosGenerados,
+        totalAPagarBarberos,
+        gananciaNetaLocal,
+      },
+      barberos,
     };
   }
 }

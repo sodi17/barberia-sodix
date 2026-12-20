@@ -49,6 +49,9 @@ const form = ref<ConfiguracionAdminDto>({
   tipoPenalizacionCancelacion: 'PORCENTAJE',
   porcentajePenalizacionCancelacion: 50,
   montoFijoPenalizacionCancelacion: 15,
+  tipoComisionBarbero: 'PORCENTAJE',
+  porcentajeComisionBarbero: 0,
+  montoFijoComisionBarbero: 0,
 });
 
 // Respaldo para restaurar cambios
@@ -74,7 +77,10 @@ const hayCambios = computed(() => {
     form.value.accionCancelacionTardia !== configOriginal.value.accionCancelacionTardia ||
     form.value.tipoPenalizacionCancelacion !== configOriginal.value.tipoPenalizacionCancelacion ||
     form.value.porcentajePenalizacionCancelacion !== configOriginal.value.porcentajePenalizacionCancelacion ||
-    form.value.montoFijoPenalizacionCancelacion !== configOriginal.value.montoFijoPenalizacionCancelacion
+    form.value.montoFijoPenalizacionCancelacion !== configOriginal.value.montoFijoPenalizacionCancelacion ||
+    form.value.tipoComisionBarbero !== configOriginal.value.tipoComisionBarbero ||
+    form.value.porcentajeComisionBarbero !== configOriginal.value.porcentajeComisionBarbero ||
+    form.value.montoFijoComisionBarbero !== configOriginal.value.montoFijoComisionBarbero
   );
 });
 
@@ -1037,6 +1043,63 @@ onMounted(() => {
                 :class="form.permitirPagoEnLocalReservaManual ? 'translate-x-5' : 'translate-x-0'"
               />
             </button>
+          </div>
+        </section>
+
+        <!-- Sección: Comisión para Barberos -->
+        <section class="rounded-2xl border border-border-marketing bg-surface-marketing/60 p-6 space-y-6">
+          <div class="border-b border-border-marketing/60 pb-4">
+            <h2 class="text-lg font-display font-bold text-ink-marketing">
+              Comisión para Barberos
+            </h2>
+            <p class="text-xs text-muted-marketing mt-1">
+              Define cuánto gana cada barbero por sus citas completadas/confirmadas (por porcentaje del servicio o monto fijo en soles). Por defecto inicia en 0.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              @click="form.tipoComisionBarbero = 'PORCENTAJE'"
+              class="p-4 rounded-xl border text-left transition-all cursor-pointer"
+              :class="form.tipoComisionBarbero === 'PORCENTAJE' ? 'border-accent bg-accent/10' : 'border-border-marketing bg-bg-marketing/50 hover:bg-white/5'"
+            >
+              <span class="text-sm font-bold text-ink-marketing block">Porcentaje (%)</span>
+              <span class="text-xs text-muted-marketing">Ej. 40% del precio de cada cita realizada.</span>
+            </button>
+
+            <button
+              type="button"
+              @click="form.tipoComisionBarbero = 'MONTO_FIJO'"
+              class="p-4 rounded-xl border text-left transition-all cursor-pointer"
+              :class="form.tipoComisionBarbero === 'MONTO_FIJO' ? 'border-accent bg-accent/10' : 'border-border-marketing bg-bg-marketing/50 hover:bg-white/5'"
+            >
+              <span class="text-sm font-bold text-ink-marketing block">Monto Fijo (S/)</span>
+              <span class="text-xs text-muted-marketing">Ej. S/ 15.00 fijos por cada cita atendida.</span>
+            </button>
+          </div>
+
+          <div v-if="form.tipoComisionBarbero === 'PORCENTAJE'" class="space-y-2 max-w-xs">
+            <label class="text-xs font-semibold text-ink-marketing block">Porcentaje de comisión (%)</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              v-model.number="form.porcentajeComisionBarbero"
+              class="w-full rounded-lg border border-border-marketing bg-bg-marketing px-3 py-2 text-sm text-ink-marketing font-mono focus:outline-none focus:border-accent"
+            />
+          </div>
+
+          <div v-else class="space-y-2 max-w-xs">
+            <label class="text-xs font-semibold text-ink-marketing block">Monto fijo por cita (S/)</label>
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              v-model.number="form.montoFijoComisionBarbero"
+              class="w-full rounded-lg border border-border-marketing bg-bg-marketing px-3 py-2 text-sm text-ink-marketing font-mono focus:outline-none focus:border-accent"
+            />
           </div>
         </section>
 

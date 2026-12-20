@@ -122,6 +122,9 @@ describe('T-043: ConfiguracionService Unit Tests', () => {
         tipoPenalizacionCancelacion: 'PORCENTAJE',
         porcentajePenalizacionCancelacion: 50,
         montoFijoPenalizacionCancelacion: 15,
+        tipoComisionBarbero: 'PORCENTAJE',
+        porcentajeComisionBarbero: 0,
+        montoFijoComisionBarbero: 0,
       });
     });
 

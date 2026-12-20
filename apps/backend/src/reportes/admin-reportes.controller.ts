@@ -11,7 +11,10 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   consultaReportesAdminSchema,
+  consultaComisionesBarberosSchema,
   type AdminReportesResponse,
+  type ComisionesBarberosResponse,
+  type ConsultaComisionesBarberosInput,
   type ConsultaReportesAdminInput,
 } from '@barberia-sodix/shared';
 import { ReportesService } from './reportes.service';
@@ -76,5 +79,19 @@ export class AdminReportesController {
       tasaNoShow,
       ocupacionPeluqueros,
     };
+  }
+
+  /**
+   * Reporte de liquidación / comisiones a pagar a cada barbero en el período.
+   */
+  @Get('comisiones')
+  @UsePipes(new ZodValidationPipe(consultaComisionesBarberosSchema))
+  async obtenerComisionesBarberos(
+    @Query() query: ConsultaComisionesBarberosInput,
+  ): Promise<ComisionesBarberosResponse> {
+    return await this.reportesService.comisionesPorBarbero(
+      query.desde,
+      query.hasta,
+    );
   }
 }

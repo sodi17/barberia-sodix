@@ -152,7 +152,7 @@ export class ReportesRepository {
   async listarPeluqueros(peluqueroId?: string) {
     let query = this.db
       .selectFrom('usuarios')
-      .select(['id', 'nombre', 'activo'])
+      .select(['id', 'nombre', 'email', 'activo'])
       .where('rol', '=', 'PELUQUERO');
 
     if (peluqueroId) {
@@ -230,5 +230,38 @@ export class ReportesRepository {
     }
 
     return await query.execute();
+  }
+
+  /**
+   * Obtiene citas completadas/confirmadas e ingresos generados por peluquero en el período.
+   */
+  async obtenerProduccionPorPeluquero(desde: Date, hasta: Date) {
+    const filas = await this.db
+      .selectFrom('reservas')
+      .select([
+        'peluquero_id as peluqueroId',
+        sql<number>`COUNT(CASE WHEN estado = 'COMPLETADA' THEN 1 END)::int`.as('citasCompletadas'),
+        sql<number>`COUNT(CASE WHEN estado = 'CONFIRMADA' THEN 1 END)::int`.as('citasConfirmadas'),
+        sql<number>`COALESCE(SUM(precio_snapshot::numeric), 0)::float`.as('ingresosGenerados'),
+      ])
+      .where('fecha_hora_inicio', '>=', desde)
+      .where('fecha_hora_inicio', '<=', hasta)
+      .where('estado', 'in', ['COMPLETADA', 'CONFIRMADA'])
+      .groupBy('peluquero_id')
+      .execute();
+
+    return new Map<
+      string,
+      { citasCompletadas: number; citasConfirmadas: number; ingresosGenerados: number }
+    >(
+      filas.map((f) => [
+        f.peluqueroId,
+        {
+          citasCompletadas: Number(f.citasCompletadas || 0),
+          citasConfirmadas: Number(f.citasConfirmadas || 0),
+          ingresosGenerados: Number(f.ingresosGenerados || 0),
+        },
+      ]),
+    );
   }
 }

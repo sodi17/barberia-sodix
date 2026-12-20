@@ -228,4 +228,50 @@ describe('ReportesService (T-070, F-37)', () => {
       expect(res.peluqueros[0].tasaOcupacion).toBe(50);
     });
   });
+
+  describe('comisionesPorBarbero()', () => {
+    it('calcula comisiones por porcentaje y por monto fijo según configuración', async () => {
+      mockRepo.listarPeluqueros = vi.fn().mockResolvedValue([
+        { id: 'p-1', nombre: 'Carlos', email: 'carlos@sodix.com', activo: true },
+        { id: 'p-2', nombre: 'Valeria', email: 'valeria@sodix.com', activo: true },
+      ]);
+
+      mockRepo.obtenerProduccionPorPeluquero = vi.fn().mockResolvedValue(
+        new Map([
+          ['p-1', { citasCompletadas: 2, citasConfirmadas: 1, ingresosGenerados: 150 }],
+          ['p-2', { citasCompletadas: 1, citasConfirmadas: 0, ingresosGenerados: 50 }],
+        ]),
+      );
+
+      // Caso 1: Porcentaje (40%)
+      const servicioPct = new ReportesService(mockRepo, {
+        obtenerConfiguracionAdmin: vi.fn().mockResolvedValue({
+          tipoComisionBarbero: 'PORCENTAJE',
+          porcentajeComisionBarbero: 40,
+          montoFijoComisionBarbero: 0,
+        }),
+      } as any);
+
+      const resPct = await servicioPct.comisionesPorBarbero('2026-12-01', '2026-12-31');
+      expect(resPct.totales.totalIngresosGenerados).toBe(200);
+      expect(resPct.totales.totalAPagarBarberos).toBe(80);
+      expect(resPct.totales.gananciaNetaLocal).toBe(120);
+      expect(resPct.barberos[0].comisionAPagar).toBe(60);
+      expect(resPct.barberos[1].comisionAPagar).toBe(20);
+
+      // Caso 2: Monto fijo (S/ 15 por cita)
+      const servicioFijo = new ReportesService(mockRepo, {
+        obtenerConfiguracionAdmin: vi.fn().mockResolvedValue({
+          tipoComisionBarbero: 'MONTO_FIJO',
+          porcentajeComisionBarbero: 0,
+          montoFijoComisionBarbero: 15,
+        }),
+      } as any);
+
+      const resFijo = await servicioFijo.comisionesPorBarbero('2026-12-01', '2026-12-31');
+      expect(resFijo.barberos[0].comisionAPagar).toBe(45); // 3 citas * 15
+      expect(resFijo.barberos[1].comisionAPagar).toBe(15); // 1 cita * 15
+      expect(resFijo.totales.totalAPagarBarberos).toBe(60);
+    });
+  });
 });

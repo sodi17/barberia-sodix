@@ -1038,6 +1038,9 @@ export type AccionCancelacionTardia = z.infer<typeof accionCancelacionTardiaEnum
 export const tipoPenalizacionCancelacionEnum = z.enum(['PORCENTAJE', 'MONTO_FIJO']);
 export type TipoPenalizacionCancelacion = z.infer<typeof tipoPenalizacionCancelacionEnum>;
 
+export const tipoComisionBarberoEnum = z.enum(['PORCENTAJE', 'MONTO_FIJO']);
+export type TipoComisionBarbero = z.infer<typeof tipoComisionBarberoEnum>;
+
 export const configuracionAdminSchema = z.object({
   tipoAbono: tipoAbonoEnum.default('PORCENTAJE'),
   porcentajeAbono: z
@@ -1080,6 +1083,16 @@ export const configuracionAdminSchema = z.object({
     .coerce.number({ invalid_type_error: 'El monto fijo de penalización debe ser numérico' })
     .min(0, 'El monto fijo de penalización no puede ser negativo')
     .default(15),
+  tipoComisionBarbero: tipoComisionBarberoEnum.default('PORCENTAJE'),
+  porcentajeComisionBarbero: z
+    .coerce.number({ invalid_type_error: 'El porcentaje de comisión debe ser numérico' })
+    .min(0, 'El porcentaje de comisión no puede ser menor a 0%')
+    .max(100, 'El porcentaje de comisión no puede ser mayor a 100%')
+    .default(0),
+  montoFijoComisionBarbero: z
+    .coerce.number({ invalid_type_error: 'El monto fijo de comisión debe ser numérico' })
+    .min(0, 'El monto fijo de comisión no puede ser negativo')
+    .default(0),
 });
 
 export type ConfiguracionAdminDto = z.infer<typeof configuracionAdminSchema>;
@@ -1167,6 +1180,52 @@ export interface CajaDiariaResponse {
   };
   movimientos: MovimientoCajaDto[];
   pendientesCobro: PendienteCobroCajaDto[];
+}
+
+// ============================================
+// Admin: Reporte de Comisiones por Barbero
+// ============================================
+
+export const consultaComisionesBarberosSchema = z.object({
+  desde: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha desde debe tener el formato YYYY-MM-DD')
+    .optional(),
+  hasta: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha hasta debe tener el formato YYYY-MM-DD')
+    .optional(),
+});
+
+export type ConsultaComisionesBarberosInput = z.infer<typeof consultaComisionesBarberosSchema>;
+
+export interface ComisionBarberoItemDto {
+  peluqueroId: string;
+  peluqueroNombre: string;
+  peluqueroEmail: string;
+  citasCompletadas: number;
+  citasConfirmadas: number;
+  totalCitas: number;
+  ingresosGenerados: number;
+  comisionAPagar: number;
+  gananciaLocal: number;
+}
+
+export interface ComisionesBarberosResponse {
+  desde: string;
+  hasta: string;
+  reglaAplicada: {
+    tipo: TipoComisionBarbero;
+    porcentaje: number;
+    montoFijo: number;
+  };
+  totales: {
+    totalCitasComputables: number;
+    totalIngresosGenerados: number;
+    totalAPagarBarberos: number;
+    gananciaNetaLocal: number;
+  };
+  barberos: ComisionBarberoItemDto[];
 }
 
 

@@ -21,11 +21,13 @@ import AdminLayout from '../components/AdminLayout.vue';
 import type {
   AdminReportesResponse,
   AgrupacionPeriodo,
+  ComisionesBarberosResponse,
 } from '@barberia-sodix/shared';
 
 const cargando = ref(false);
 const error = ref<string | null>(null);
 const reportes = ref<AdminReportesResponse | null>(null);
+const comisiones = ref<ComisionesBarberosResponse | null>(null);
 
 // Filtros de fecha y agrupación
 const agrupacion = ref<AgrupacionPeriodo>('dia');
@@ -92,9 +94,14 @@ async function cargarReportes() {
       agrupacion: agrupacion.value,
     });
 
-    const res = await fetch(`/api/admin/reportes?${params.toString()}`, {
-      credentials: 'include',
-    });
+    const [res, resComisiones] = await Promise.all([
+      fetch(`/api/admin/reportes?${params.toString()}`, {
+        credentials: 'include',
+      }),
+      fetch(`/api/admin/reportes/comisiones?desde=${encodeURIComponent(fechaDesde.value)}&hasta=${encodeURIComponent(fechaHasta.value)}`, {
+        credentials: 'include',
+      }).catch(() => null),
+    ]);
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
@@ -102,6 +109,12 @@ async function cargarReportes() {
     }
 
     reportes.value = await res.json();
+    if (resComisiones && resComisiones.ok) {
+      const comData = await resComisiones.json().catch(() => null);
+      comisiones.value = comData?.reglaAplicada ? comData : null;
+    } else {
+      comisiones.value = null;
+    }
   } catch (err: any) {
     error.value = err.message || 'Ocurrió un error inesperado al consultar los reportes';
   } finally {
@@ -657,6 +670,71 @@ onMounted(() => {
 
           <div v-else class="py-8 text-center text-sm text-muted-marketing">
             No hay peluqueros registrados en el sistema.
+          </div>
+        </div>
+
+        <!-- Reporte de Comisiones / Pago a Barberos -->
+        <div v-if="comisiones?.reglaAplicada" class="bg-surface-marketing border border-border-marketing rounded-xl p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-border-marketing/60 pb-4">
+            <div>
+              <h2 class="text-base font-semibold text-ink-marketing flex items-center gap-2">
+                <Coins class="w-5 h-5 text-accent" />
+                <span>Liquidación / Pago a Barberos</span>
+              </h2>
+              <p class="text-xs text-muted-marketing mt-0.5">
+                Regla activa:
+                <strong class="text-accent">
+                  {{
+                    comisiones.reglaAplicada.tipo === 'MONTO_FIJO'
+                      ? `S/ ${comisiones.reglaAplicada.montoFijo.toFixed(2)} fijos por cita`
+                      : `${comisiones.reglaAplicada.porcentaje}% por servicio`
+                  }}
+                </strong>
+                · Configúralo en <RouterLink to="/admin/configuracion" class="underline text-accent">Configuración</RouterLink>.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs">
+              <div>
+                <span class="text-muted-marketing block">Total Generado</span>
+                <span class="font-bold text-ink-marketing">S/ {{ comisiones.totales.totalIngresosGenerados.toFixed(2) }}</span>
+              </div>
+              <div>
+                <span class="text-muted-marketing block">Total a Pagar</span>
+                <span class="font-bold text-emerald-400">S/ {{ comisiones.totales.totalAPagarBarberos.toFixed(2) }}</span>
+              </div>
+              <div>
+                <span class="text-muted-marketing block">Neto Local</span>
+                <span class="font-bold text-accent">S/ {{ comisiones.totales.gananciaNetaLocal.toFixed(2) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="comisiones.barberos.length > 0" class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-bg-marketing/60 text-muted-marketing uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="py-3 px-4">Barbero</th>
+                  <th class="py-3 px-4">Citas (Compl. / Conf.)</th>
+                  <th class="py-3 px-4 text-right">Ingresos Generados</th>
+                  <th class="py-3 px-4 text-right">Comisión a Pagar</th>
+                  <th class="py-3 px-4 text-right">Ganancia Local</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-marketing/40">
+                <tr v-for="b in comisiones.barberos" :key="b.peluqueroId" class="hover:bg-white/[0.02]">
+                  <td class="py-3 px-4">
+                    <p class="font-bold text-ink-marketing">{{ b.peluqueroNombre }}</p>
+                    <p class="text-[11px] text-muted-marketing">{{ b.peluqueroEmail }}</p>
+                  </td>
+                  <td class="py-3 px-4 font-mono">
+                    {{ b.totalCitas }} <span class="text-muted-marketing">({{ b.citasCompletadas }} / {{ b.citasConfirmadas }})</span>
+                  </td>
+                  <td class="py-3 px-4 text-right font-mono">S/ {{ b.ingresosGenerados.toFixed(2) }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-emerald-400">S/ {{ b.comisionAPagar.toFixed(2) }}</td>
+                  <td class="py-3 px-4 text-right font-mono font-bold text-accent">S/ {{ b.gananciaLocal.toFixed(2) }}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
