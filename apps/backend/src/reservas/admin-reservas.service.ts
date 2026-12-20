@@ -16,6 +16,7 @@ import type {
   CrearReservaManualAdminInput,
   ReasignarReservaAdminInput,
   ReembolsarReservaAdminInput,
+  RegistrarCobroLocalInput,
 } from '@barberia-sodix/shared';
 import {
   AdminReservasRepository,
@@ -130,35 +131,119 @@ export class AdminReservasService {
       fechaHoraInicio: dto.fechaHoraInicio,
     });
 
-    // 2. Si es pago en local (ya validado): marcar CONFIRMADA y registrar pago aprobado
+    // 2. Si es pago en local (ya validado): marcar CONFIRMADA y registrar pago
     if (pagoEnLocal) {
+      const cobrarAlCrear = dto.cobrarAlCrear !== false;
+      const medioPago = (dto.medioPago || 'EFECTIVO') as any;
+
+      if (cobrarAlCrear) {
+        const pago = await this.pagosRepo.crear(
+          reservaCreada.id,
+          reservaCreada.precioSnapshot,
+          '0.00',
+          medioPago,
+        );
+
+        await this.pagosRepo.marcarAprobadoConReserva(
+          pago.id,
+          reservaCreada.id,
+          'MANUAL_LOCAL',
+        );
+
+        return {
+          ...reservaCreada,
+          estado: 'CONFIRMADA',
+          pago: {
+            id: pago.id,
+            montoAbono: reservaCreada.precioSnapshot,
+            saldoPendiente: '0.00',
+            medioPago,
+            estado: 'APROBADO',
+          },
+        };
+      }
+
+      // Reserva confirmada pero con pago pendiente al llegar a la barbería
       await this.reservasRepo.actualizarEstado(reservaCreada.id, 'CONFIRMADA');
-
-      const medioPago = dto.medioPago || 'EFECTIVO';
-      const pago = await this.pagosRepo.crear(
+      const pagoPendiente = await this.pagosRepo.crear(
         reservaCreada.id,
-        reservaCreada.precioSnapshot,
         '0.00',
-        medioPago as any,
+        reservaCreada.precioSnapshot,
+        medioPago,
       );
-
-      await this.pagosRepo.marcarAprobado(pago.id, 'MANUAL_LOCAL');
 
       return {
         ...reservaCreada,
         estado: 'CONFIRMADA',
         pago: {
-          id: pago.id,
-          montoAbono: reservaCreada.precioSnapshot,
-          saldoPendiente: '0.00',
+          id: pagoPendiente.id,
+          montoAbono: '0.00',
+          saldoPendiente: reservaCreada.precioSnapshot,
           medioPago,
-          estado: 'APROBADO',
+          estado: 'PENDIENTE',
         },
       };
     }
 
     // Si no es pago en local, queda en PENDIENTE_PAGO para Culqi
     return reservaCreada;
+  }
+
+  /**
+   * Registra el cobro en persona (Efectivo, Yape o Tarjeta) del saldo pendiente de una reserva.
+   */
+  async registrarCobroLocal(
+    reservaId: string,
+    dto: RegistrarCobroLocalInput,
+    adminUsuarioId?: string,
+  ) {
+    const reserva = await this.adminReservasRepo.obtenerDetalleReserva(reservaId);
+    if (!reserva) {
+      throw new NotFoundException({
+        error: {
+          code: 'RESERVA_NO_ENCONTRADA',
+          message: 'La reserva especificada no existe.',
+        },
+      });
+    }
+
+    if (reserva.estado === 'CANCELADA' || reserva.estado === 'NO_SHOW') {
+      throw new BadRequestException({
+        error: {
+          code: 'ESTADO_INVALIDO',
+          message: `No se puede cobrar una reserva en estado ${reserva.estado}.`,
+        },
+      });
+    }
+
+    const saldoActual = reserva.pagoId
+      ? Number(reserva.pagoSaldoPendiente || 0)
+      : Number(reserva.precioSnapshot);
+
+    if (saldoActual <= 0) {
+      throw new BadRequestException({
+        error: {
+          code: 'SIN_SALDO_PENDIENTE',
+          message: 'Esta reserva ya se encuentra pagada al 100%.',
+        },
+      });
+    }
+
+    const resultado = await this.pagosRepo.registrarCobroLocalAtomico({
+      reservaId,
+      precioSnapshot: String(reserva.precioSnapshot),
+      medioPago: dto.medioPago,
+      nota: dto.nota,
+      registradoPorId: adminUsuarioId,
+    });
+
+    const detalleActualizado =
+      await this.adminReservasRepo.obtenerDetalleReserva(reservaId);
+
+    return {
+      reserva: detalleActualizado ? this.mapearItemReserva(detalleActualizado) : null,
+      cobro: resultado,
+    };
   }
 
   /**

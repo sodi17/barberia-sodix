@@ -165,6 +165,7 @@ import {
   LogOut,
   ExternalLink,
   ShieldCheck,
+  Wallet,
 } from 'lucide-vue-next';
 
 let route: any;
@@ -230,6 +231,7 @@ const enlacesAdmin = [
   { id: 'servicios', path: '/admin/servicios', titulo: 'Servicios', icono: Scissors },
   { id: 'empleados', path: '/admin/empleados', titulo: 'Equipo de Barberos', icono: ShieldCheck },
   { id: 'clientes', path: '/admin/clientes', titulo: 'Clientes', icono: Users },
+  { id: 'caja', path: '/admin/caja', titulo: 'Caja Diaria', icono: Wallet },
   { id: 'reportes', path: '/admin/reportes', titulo: 'Reportes y Métricas', icono: BarChart3 },
   { id: 'excepciones', path: '/admin/excepciones', titulo: 'Feriados y Cierres', icono: CalendarOff },
   { id: 'configuracion', path: '/admin/configuracion', titulo: 'Configuración', icono: Settings },

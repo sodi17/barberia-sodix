@@ -184,6 +184,7 @@ describe('AdminReservasService (T-065 / F-34)', () => {
       mockPagosRepo = {
         crear: vi.fn().mockResolvedValue({ id: 'pag-999' }),
         marcarAprobado: vi.fn().mockResolvedValue({ id: 'pag-999', estado: 'APROBADO' }),
+        marcarAprobadoConReserva: vi.fn().mockResolvedValue(undefined),
       };
 
       service = new AdminReservasService(
@@ -213,11 +214,28 @@ describe('AdminReservasService (T-065 / F-34)', () => {
         peluqueroId: 'pel-1',
         fechaHoraInicio: '2026-09-20T10:00:00.000Z',
       });
-      expect(mockReservasRepo.actualizarEstado).toHaveBeenCalledWith('res-new-123', 'CONFIRMADA');
       expect(mockPagosRepo.crear).toHaveBeenCalledWith('res-new-123', '60.00', '0.00', 'EFECTIVO');
-      expect(mockPagosRepo.marcarAprobado).toHaveBeenCalledWith('pag-999', 'MANUAL_LOCAL');
+      expect(mockPagosRepo.marcarAprobadoConReserva).toHaveBeenCalledWith('pag-999', 'res-new-123', 'MANUAL_LOCAL');
       expect(res.estado).toBe('CONFIRMADA');
       expect((res as any).pago?.medioPago).toBe('EFECTIVO');
+    });
+
+    it('debe crear reserva manual CONFIRMADA con pago PENDIENTE si cobrarAlCrear=false', async () => {
+      const res = await service.crearReservaManual({
+        clienteId: 'cli-1',
+        servicioId: 'srv-1',
+        peluqueroId: 'pel-1',
+        fechaHoraInicio: '2026-09-20T10:00:00.000Z',
+        pagoEnLocal: true,
+        cobrarAlCrear: false,
+        medioPago: 'EFECTIVO',
+      });
+
+      expect(mockReservasRepo.actualizarEstado).toHaveBeenCalledWith('res-new-123', 'CONFIRMADA');
+      expect(mockPagosRepo.crear).toHaveBeenCalledWith('res-new-123', '0.00', '60.00', 'EFECTIVO');
+      expect(res.estado).toBe('CONFIRMADA');
+      expect((res as any).pago?.estado).toBe('PENDIENTE');
+      expect((res as any).pago?.saldoPendiente).toBe('60.00');
     });
 
     it('debe crear nuevo cliente si se pasa nuevoCliente y registrar la reserva', async () => {

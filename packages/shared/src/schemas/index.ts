@@ -817,6 +817,7 @@ export const crearReservaManualAdminSchema = z
       .datetime('La fecha y hora de inicio debe ser un string ISO 8601 válido')
       .or(z.date()),
     pagoEnLocal: z.boolean().optional().default(false),
+    cobrarAlCrear: z.boolean().optional().default(true),
     medioPago: z.enum(['EFECTIVO', 'TARJETA', 'YAPE']).optional().default('EFECTIVO'),
   })
   .refine((data) => Boolean(data.clienteId || data.nuevoCliente), {
@@ -1096,6 +1097,76 @@ export interface DesgloseCancelacionDto {
   culqiRefundId?: string | null;
   tipo?: 'ANULACION' | 'DEVOLUCION' | 'RETENCION_TOTAL';
   mensaje: string;
+}
+
+// ============================================
+// Admin: Cobro Local & Caja Diaria
+// ============================================
+
+export const registrarCobroLocalSchema = z
+  .object({
+    medioPago: z.enum(['EFECTIVO', 'TARJETA', 'YAPE']),
+    nota: z.string().max(250).optional(),
+  })
+  .strict();
+
+export type RegistrarCobroLocalInput = z.infer<typeof registrarCobroLocalSchema>;
+
+export const consultaCajaDiariaSchema = z.object({
+  fecha: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato YYYY-MM-DD')
+    .optional(),
+});
+
+export type ConsultaCajaDiariaInput = z.infer<typeof consultaCajaDiariaSchema>;
+
+export type TipoMovimientoCaja = 'INGRESO' | 'REEMBOLSO';
+export type OrigenMovimientoCaja = 'WEB' | 'LOCAL';
+export type MedioPagoCaja = 'EFECTIVO' | 'YAPE' | 'TARJETA';
+
+export interface MovimientoCajaDto {
+  id: string;
+  reservaId: string;
+  monto: number;
+  medioPago: MedioPagoCaja;
+  tipo: TipoMovimientoCaja;
+  origen: OrigenMovimientoCaja;
+  nota: string | null;
+  createdAt: string;
+  clienteNombre: string;
+  servicioNombre: string;
+  peluqueroNombre: string;
+}
+
+export interface PendienteCobroCajaDto {
+  reservaId: string;
+  fechaHoraInicio: string;
+  estadoReserva: string;
+  clienteNombre: string;
+  clienteTelefono: string | null;
+  servicioNombre: string;
+  peluqueroNombre: string;
+  precioTotal: number;
+  montoAbonado: number;
+  saldoPendiente: number;
+}
+
+export interface CajaDiariaResponse {
+  fecha: string;
+  resumen: {
+    totalIngresos: number;
+    totalReembolsos: number;
+    netoCaja: number;
+    porMedioPago: {
+      EFECTIVO: number;
+      YAPE: number;
+      TARJETA: number;
+    };
+    totalPorCobrarHoy: number;
+  };
+  movimientos: MovimientoCajaDto[];
+  pendientesCobro: PendienteCobroCajaDto[];
 }
 
 

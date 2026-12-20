@@ -128,22 +128,25 @@ export class PagosRepository {
   }
 
   /**
-   * Actualiza el pago a APROBADO y la reserva a CONFIRMADA de forma atómica en una transacción.
+   * Actualiza el pago a APROBADO y la reserva a CONFIRMADA de forma atómica en una transacción,
+   * registrando el ingreso correspondiente en movimientos_caja.
    */
   async marcarAprobadoConReserva(
     pagoId: string,
     reservaId: string,
     culqiChargeId: string,
+    registradoPorId?: string,
   ): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
-      await trx
+      const pago = await trx
         .updateTable('pagos')
         .set({
           estado: 'APROBADO',
           culqi_charge_id: culqiChargeId,
         })
         .where('id', '=', pagoId)
-        .execute();
+        .returning(['monto_abono', 'medio_pago'])
+        .executeTakeFirst();
 
       await trx
         .updateTable('reservas')
@@ -152,11 +155,30 @@ export class PagosRepository {
         })
         .where('id', '=', reservaId)
         .execute();
+
+      if (pago && Number(pago.monto_abono) > 0) {
+        await trx
+          .insertInto('movimientos_caja')
+          .values({
+            reserva_id: reservaId,
+            monto: pago.monto_abono,
+            medio_pago: pago.medio_pago,
+            tipo: 'INGRESO',
+            origen: culqiChargeId === 'MANUAL_LOCAL' ? 'LOCAL' : 'WEB',
+            nota:
+              culqiChargeId === 'MANUAL_LOCAL'
+                ? 'Cobro en local al crear reserva'
+                : 'Pago web (Culqi)',
+            registrado_por_id: registradoPorId ?? null,
+          })
+          .execute();
+      }
     });
   }
 
   /**
-   * Actualiza el pago a REEMBOLSADO o ANULADO y la reserva a CANCELADA de forma atómica en una transacción.
+   * Actualiza el pago a REEMBOLSADO o ANULADO y la reserva a CANCELADA de forma atómica en una transacción,
+   * registrando el movimiento de reembolso en movimientos_caja cuando hay monto devuelto.
    */
   async marcarReembolsadoConReserva(
     pagoId: string,
@@ -178,11 +200,12 @@ export class PagosRepository {
         updateData.monto_retenido = String(montoRetenido);
       }
 
-      await trx
+      const pago = await trx
         .updateTable('pagos')
         .set(updateData)
         .where('id', '=', pagoId)
-        .execute();
+        .returning(['monto_abono', 'medio_pago', 'culqi_charge_id'])
+        .executeTakeFirst();
 
       await trx
         .updateTable('reservas')
@@ -191,6 +214,128 @@ export class PagosRepository {
         })
         .where('id', '=', reservaId)
         .execute();
+
+      if (pago && estadoPago === 'REEMBOLSADO') {
+        const montoDevuelto =
+          montoReembolsado !== undefined
+            ? Number(montoReembolsado)
+            : Number(pago.monto_abono);
+
+        if (montoDevuelto > 0) {
+          await trx
+            .insertInto('movimientos_caja')
+            .values({
+              reserva_id: reservaId,
+              monto: montoDevuelto.toFixed(2),
+              medio_pago: pago.medio_pago,
+              tipo: 'REEMBOLSO',
+              origen:
+                pago.medio_pago === 'EFECTIVO' ||
+                pago.culqi_charge_id === 'MANUAL_LOCAL'
+                  ? 'LOCAL'
+                  : 'WEB',
+              nota: 'Reembolso de reserva',
+              registrado_por_id: null,
+            })
+            .execute();
+        }
+      }
+    });
+  }
+
+  /**
+   * Registra el cobro en local del saldo pendiente de una reserva de forma atómica,
+   * actualizando pagos/reserva e insertando el ingreso en movimientos_caja.
+   */
+  async registrarCobroLocalAtomico(params: {
+    reservaId: string;
+    precioSnapshot: string;
+    medioPago: MedioPago;
+    nota?: string;
+    registradoPorId?: string;
+  }): Promise<{
+    pagoId: string;
+    montoCobrado: number;
+    montoAbonoTotal: number;
+    medioPago: MedioPago;
+  }> {
+    return await this.db.transaction().execute(async (trx) => {
+      const pagoExistente = await trx
+        .selectFrom('pagos')
+        .selectAll()
+        .where('reserva_id', '=', params.reservaId)
+        .executeTakeFirst();
+
+      let pagoId: string;
+      let montoCobrado: number;
+      let montoAbonoTotal: number;
+
+      if (!pagoExistente) {
+        montoCobrado = Number(params.precioSnapshot);
+        montoAbonoTotal = montoCobrado;
+        const nuevo = await trx
+          .insertInto('pagos')
+          .values({
+            reserva_id: params.reservaId,
+            monto_abono: montoAbonoTotal.toFixed(2),
+            saldo_pendiente: '0.00',
+            medio_pago: params.medioPago,
+            estado: 'APROBADO',
+            culqi_charge_id: 'MANUAL_LOCAL',
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+        pagoId = nuevo.id;
+      } else {
+        const saldoActual = Number(pagoExistente.saldo_pendiente);
+        const abonoPrevio = Number(pagoExistente.monto_abono);
+        montoCobrado = saldoActual > 0 ? saldoActual : Number(params.precioSnapshot) - abonoPrevio;
+        montoAbonoTotal = abonoPrevio + montoCobrado;
+
+        // Si no había abono previo, actualizamos el medio_pago del registro principal al elegido en local
+        const medioPagoFinal =
+          abonoPrevio === 0 ? params.medioPago : pagoExistente.medio_pago;
+
+        await trx
+          .updateTable('pagos')
+          .set({
+            monto_abono: montoAbonoTotal.toFixed(2),
+            saldo_pendiente: '0.00',
+            estado: 'APROBADO',
+            medio_pago: medioPagoFinal,
+            culqi_charge_id: pagoExistente.culqi_charge_id || 'MANUAL_LOCAL',
+          })
+          .where('id', '=', pagoExistente.id)
+          .execute();
+        pagoId = pagoExistente.id;
+      }
+
+      await trx
+        .updateTable('reservas')
+        .set({ estado: 'CONFIRMADA' })
+        .where('id', '=', params.reservaId)
+        .where('estado', '=', 'PENDIENTE_PAGO')
+        .execute();
+
+      await trx
+        .insertInto('movimientos_caja')
+        .values({
+          reserva_id: params.reservaId,
+          monto: montoCobrado.toFixed(2),
+          medio_pago: params.medioPago,
+          tipo: 'INGRESO',
+          origen: 'LOCAL',
+          nota: params.nota || 'Cobro en local',
+          registrado_por_id: params.registradoPorId ?? null,
+        })
+        .execute();
+
+      return {
+        pagoId,
+        montoCobrado: Number(montoCobrado.toFixed(2)),
+        montoAbonoTotal: Number(montoAbonoTotal.toFixed(2)),
+        medioPago: params.medioPago,
+      };
     });
   }
 }

@@ -17,6 +17,7 @@ import { ServiciosModule } from './servicios/servicios.module';
 import { PanelModule } from './panel/panel.module';
 import { ClientesModule } from './clientes/clientes.module';
 import { EmailModule } from './email/email.module';
+import { CajaModule } from './caja/caja.module';
 
 const envFile = process.env.ENV_FILE;
 
@@ -72,6 +73,7 @@ function getEnvFilePaths(): string[] {
     PanelModule,
     ClientesModule,
     EmailModule,
+    CajaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

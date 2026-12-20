@@ -6,6 +6,8 @@ export type EstadoReserva =
 export type MedioPago = 'TARJETA' | 'YAPE' | 'EFECTIVO';
 export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REEMBOLSADO' | 'ANULADO';
 export type TipoExcepcion = 'CIERRE' | 'HORARIO_ESPECIAL';
+export type TipoMovimientoCajaDb = 'INGRESO' | 'REEMBOLSO';
+export type OrigenMovimientoCajaDb = 'WEB' | 'LOCAL';
 
 export interface UsuariosTable {
   id: Generated<string>;
@@ -101,6 +103,18 @@ export interface ConfiguracionTable {
   updated_at: ColumnType<Date, Date | string | undefined, never>;
 }
 
+export interface MovimientosCajaTable {
+  id: Generated<string>;
+  reserva_id: string;
+  monto: string;
+  medio_pago: MedioPago;
+  tipo: TipoMovimientoCajaDb;
+  origen: OrigenMovimientoCajaDb;
+  nota: string | null;
+  registrado_por_id: string | null;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
 export interface Database {
   usuarios: UsuariosTable;
   cuentas_externas: CuentasExternasTable;
@@ -111,4 +125,5 @@ export interface Database {
   reservas: ReservasTable;
   pagos: PagosTable;
   configuracion: ConfiguracionTable;
+  movimientos_caja: MovimientosCajaTable;
 }

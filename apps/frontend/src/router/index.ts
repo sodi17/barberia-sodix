@@ -19,6 +19,7 @@ import AdminReservas from '../views/AdminReservas.vue';
 import AdminClientes from '../views/AdminClientes.vue';
 import AdminReportes from '../views/AdminReportes.vue';
 import AdminConfiguracion from '../views/AdminConfiguracion.vue';
+import AdminCaja from '../views/AdminCaja.vue';
 
 const PlaceholderView = {
   template: '<div class="p-8 text-center"><h1 class="text-2xl font-bold">Vista en construcción</h1></div>',
@@ -143,6 +144,12 @@ const router = createRouter({
       path: '/admin/reportes',
       name: 'admin-reportes',
       component: AdminReportes,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR'] },
+    },
+    {
+      path: '/admin/caja',
+      name: 'admin-caja',
+      component: AdminCaja,
       meta: { requiresAuth: true, roles: ['ADMINISTRADOR'] },
     },
     {

@@ -507,6 +507,40 @@
             {{ mensajeErrorAccion }}
           </div>
 
+          <!-- Sección: Registrar Cobro en Local -->
+          <div
+            v-if="
+              (reservaSeleccionada.estado === 'CONFIRMADA' || reservaSeleccionada.estado === 'COMPLETADA') &&
+              (!reservaSeleccionada.pago || Number(reservaSeleccionada.pago.saldoPendiente) > 0)
+            "
+            class="bg-emerald-500/5 border border-emerald-500/30 rounded-2xl p-4 space-y-2.5"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                Registrar Cobro en Barbería (Saldo: S/ {{ Number(reservaSeleccionada.pago ? reservaSeleccionada.pago.saldoPendiente : reservaSeleccionada.precioSnapshot).toFixed(2) }})
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select
+                v-model="medioCobroLocalForm"
+                class="flex-1 bg-surface-marketing border border-border-marketing rounded-xl px-3 py-2 text-xs text-ink-marketing focus:outline-none focus:border-accent"
+                :disabled="procesandoAccion"
+              >
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="YAPE">Yape</option>
+                <option value="TARJETA">Tarjeta (POS)</option>
+              </select>
+              <button
+                type="button"
+                @click="ejecutarCobroLocal"
+                :disabled="procesandoAccion"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500 text-bg-marketing font-bold text-xs hover:bg-emerald-400 disabled:opacity-40 transition-all cursor-pointer min-h-[38px]"
+              >
+                Registrar cobro
+              </button>
+            </div>
+          </div>
+
           <!-- Sección T-067: Reasignar Barbero -->
           <div
             v-if="reservaSeleccionada.estado === 'CONFIRMADA' || reservaSeleccionada.estado === 'PENDIENTE_PAGO'"
@@ -733,17 +767,54 @@
           </div>
 
           <!-- Cobro en Efectivo / Local (F-42, RN-17) -->
-          <div class="p-3.5 bg-bg-marketing border border-border-marketing rounded-2xl space-y-1.5">
+          <div class="p-3.5 bg-bg-marketing border border-border-marketing rounded-2xl space-y-3">
             <label class="flex items-center gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 v-model="pagoEnLocalForm"
                 class="w-4 h-4 rounded border-border-marketing text-accent focus:ring-accent accent-accent"
               />
-              <span class="font-bold text-ink-marketing">Registrar cobro en el local / efectivo</span>
+              <span class="font-bold text-ink-marketing">Gestionar pago en la barbería (sin pasarela web)</span>
             </label>
-            <p class="text-[11px] text-muted-marketing pl-6">
-              Crea la cita como CONFIRMADA directamente con medio de pago EFECTIVO, conforme al parámetro de configuración administrativa.
+
+            <div v-if="pagoEnLocalForm" class="pl-6 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  @click="cobrarAlCrearForm = true"
+                  class="py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer"
+                  :class="cobrarAlCrearForm ? 'bg-accent text-bg-marketing border-accent' : 'bg-surface-marketing text-ink-marketing border-border-marketing'"
+                >
+                  Cobra ahora
+                </button>
+                <button
+                  type="button"
+                  @click="cobrarAlCrearForm = false"
+                  class="py-2 px-3 rounded-xl text-[11px] font-bold border transition-all cursor-pointer"
+                  :class="!cobrarAlCrearForm ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-surface-marketing text-ink-marketing border-border-marketing'"
+                >
+                  Paga al llegar
+                </button>
+              </div>
+
+              <div v-if="cobrarAlCrearForm" class="grid grid-cols-3 gap-2">
+                <button
+                  v-for="m in (['EFECTIVO', 'YAPE', 'TARJETA'] as const)"
+                  :key="m"
+                  type="button"
+                  @click="medioPagoCreacionForm = m"
+                  class="py-1.5 px-2 rounded-lg text-[11px] font-bold border transition-all cursor-pointer"
+                  :class="medioPagoCreacionForm === m ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-surface-marketing text-muted-marketing border-border-marketing'"
+                >
+                  {{ m }}
+                </button>
+              </div>
+              <p v-else class="text-[11px] text-amber-300/90">
+                La cita queda CONFIRMADA con saldo pendiente para cobrarla en Caja cuando llegue el cliente.
+              </p>
+            </div>
+            <p v-else class="text-[11px] text-muted-marketing pl-6">
+              Crea la cita en PENDIENTE_PAGO para que el cliente pague por la web (expira si no paga a tiempo).
             </p>
           </div>
 
@@ -849,6 +920,9 @@ const peluqueroSeleccionadoId = ref('');
 const fechaCitaForm = ref(new Date().toISOString().slice(0, 10));
 const horaCitaForm = ref('10:00');
 const pagoEnLocalForm = ref(true);
+const cobrarAlCrearForm = ref(true);
+const medioPagoCreacionForm = ref<'EFECTIVO' | 'YAPE' | 'TARJETA'>('EFECTIVO');
+const medioCobroLocalForm = ref<'EFECTIVO' | 'YAPE' | 'TARJETA'>('EFECTIVO');
 
 const cargarPeluqueros = async () => {
   try {
@@ -1055,6 +1129,37 @@ const ejecutarReembolso = async () => {
   }
 };
 
+const ejecutarCobroLocal = async () => {
+  if (!reservaSeleccionada.value) return;
+
+  procesandoAccion.value = true;
+  mensajeExitoAccion.value = '';
+  mensajeErrorAccion.value = '';
+
+  try {
+    const res = await fetch(`/api/admin/reservas/${reservaSeleccionada.value.id}/cobrar-local`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ medioPago: medioCobroLocalForm.value }),
+    });
+
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(data?.error?.message || 'No se pudo registrar el cobro en local.');
+    }
+
+    mensajeExitoAccion.value = `Cobro registrado exitosamente en ${medioCobroLocalForm.value}.`;
+    if (data?.reserva) {
+      reservaSeleccionada.value = data.reserva;
+    }
+    await cargarReservas();
+  } catch (err: any) {
+    mensajeErrorAccion.value = err?.message || 'Error al registrar el cobro.';
+  } finally {
+    procesandoAccion.value = false;
+  }
+};
+
 // Crear Reserva Manual (T-066)
 const abrirModalCrear = () => {
   errorCrearForm.value = '';
@@ -1086,6 +1191,8 @@ const guardarReservaManual = async () => {
     servicioId: servicioSeleccionadoId.value,
     fechaHoraInicio,
     pagoEnLocal: pagoEnLocalForm.value,
+    cobrarAlCrear: cobrarAlCrearForm.value,
+    medioPago: medioPagoCreacionForm.value,
   };
 
   if (tipoClienteForm.value === 'NUEVO') {

@@ -12,17 +12,20 @@ import {
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import {
   consultaReservasAdminSchema,
   crearReservaManualAdminSchema,
   reasignarReservaAdminSchema,
   reembolsarReservaAdminSchema,
+  registrarCobroLocalSchema,
   type ConsultaReservasAdminQuery,
   type AdminReservasResponse,
   type CrearReservaManualAdminInput,
   type ReasignarReservaAdminInput,
   type ReembolsarReservaAdminInput,
+  type RegistrarCobroLocalInput,
 } from '@barberia-sodix/shared';
 import { AdminReservasService } from './admin-reservas.service';
 
@@ -86,6 +89,23 @@ export class AdminReservasController {
     dto?: ReembolsarReservaAdminInput,
   ) {
     return await this.adminReservasService.reembolsarReservaAdmin(id, dto);
+  }
+
+  /**
+   * Registra el cobro en persona (Efectivo, Yape o Tarjeta) del saldo pendiente de una reserva.
+   */
+  @Post(':id/cobrar-local')
+  async registrarCobroLocal(
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Body(new ZodValidationPipe(registrarCobroLocalSchema))
+    dto: RegistrarCobroLocalInput,
+    @CurrentUser('id') adminUsuarioId?: string,
+  ) {
+    return await this.adminReservasService.registrarCobroLocal(
+      id,
+      dto,
+      adminUsuarioId,
+    );
   }
 }
 
