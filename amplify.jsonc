@@ -4,5 +4,6 @@
     "install": "pnpm install --frozen-lockfile",
     "build": "pnpm --filter @barberia-sodix/shared build && pnpm --filter frontend build",
     "output_directory": "apps/frontend/dist"
-  }
+  },
+  "spa_fallback": "/index.html"
 }
