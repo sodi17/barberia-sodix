@@ -75,6 +75,7 @@ export function getCorsConfig(configService?: ConfigService): CorsOptions {
       'Accept',
       'X-Requested-With',
       'x-culqi-signature',
+      'x-barberia-slug',
     ],
     exposedHeaders: ['Set-Cookie'],
   };
