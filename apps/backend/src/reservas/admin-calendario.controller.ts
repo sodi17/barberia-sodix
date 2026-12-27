@@ -10,11 +10,11 @@ import { AdminCalendarioService } from './admin-calendario.service';
 
 /**
  * Controlador administrativo para el Calendario General del Local (F-36, T-063).
- * - Protegido estrictamente con @Roles('ADMINISTRADOR').
+ * - Protegido estrictamente con @Roles('ADMINISTRADOR', 'SUPER_ADMIN').
  */
 @Controller('admin/calendario')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminCalendarioController {
   constructor(private readonly adminCalendarioService: AdminCalendarioService) {}
 

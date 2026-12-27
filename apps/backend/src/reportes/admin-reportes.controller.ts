@@ -21,7 +21,7 @@ import { ReportesService } from './reportes.service';
 
 @Controller('admin/reportes')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminReportesController {
   constructor(private readonly reportesService: ReportesService) {}
 

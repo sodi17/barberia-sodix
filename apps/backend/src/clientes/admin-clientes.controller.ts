@@ -19,11 +19,11 @@ import { AdminClientesService } from './admin-clientes.service';
 
 /**
  * Controlador administrativo para la gestión de clientes (F-38, RN-08, T-069).
- * - Protegido estrictamente con @Roles('ADMINISTRADOR').
+ * - Protegido estrictamente con @Roles('ADMINISTRADOR', 'SUPER_ADMIN').
  */
 @Controller('admin/clientes')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminClientesController {
   constructor(private readonly adminClientesService: AdminClientesService) {}
 

@@ -31,7 +31,7 @@ import { AdminReservasService } from './admin-reservas.service';
 
 @Controller('admin/reservas')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminReservasController {
   constructor(private readonly adminReservasService: AdminReservasService) {}
 

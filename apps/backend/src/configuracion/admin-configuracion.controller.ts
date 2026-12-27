@@ -19,7 +19,7 @@ import { ConfiguracionService } from './configuracion.service';
 
 @Controller('admin/configuracion')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminConfiguracionController {
   constructor(private readonly configService: ConfiguracionService) {}
 

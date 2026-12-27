@@ -18,7 +18,7 @@ import { CajaService } from './caja.service';
 
 @Controller('admin/caja')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminCajaController {
   constructor(private readonly cajaService: CajaService) {}
 

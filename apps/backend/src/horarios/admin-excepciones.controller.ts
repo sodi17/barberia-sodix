@@ -21,11 +21,11 @@ import { ExcepcionesService } from './excepciones.service';
 
 /**
  * Controlador administrativo para la gestión de excepciones de horario y feriados (F-33, T-062).
- * - Protegido estrictamente para @Roles('ADMINISTRADOR').
+ * - Protegido estrictamente para @Roles('ADMINISTRADOR', 'SUPER_ADMIN').
  */
 @Controller('admin/excepciones')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminExcepcionesController {
   constructor(private readonly excepcionesService: ExcepcionesService) {}
 

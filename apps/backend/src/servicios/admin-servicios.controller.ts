@@ -22,11 +22,11 @@ import { ServiciosService } from './servicios.service';
 
 /**
  * Controlador administrativo para la gestión del catálogo de servicios (F-30, T-057, T-058).
- * - Protegido estrictamente con @Roles('ADMINISTRADOR').
+ * - Protegido estrictamente con @Roles('ADMINISTRADOR', 'SUPER_ADMIN').
  */
 @Controller('admin/servicios')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminServiciosController {
   constructor(private readonly serviciosService: ServiciosService) {}
 

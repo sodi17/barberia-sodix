@@ -25,11 +25,11 @@ import { PeluqueroService } from './peluquero.service';
 
 /**
  * Controlador administrativo para la gestión de empleados/peluqueros (F-31, F-32, T-059, T-060, T-061, D-008).
- * - Protegido estrictamente con @Roles('ADMINISTRADOR').
+ * - Protegido estrictamente con @Roles('ADMINISTRADOR', 'SUPER_ADMIN').
  */
 @Controller('admin/empleados')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles('ADMINISTRADOR')
+@Roles('ADMINISTRADOR', 'SUPER_ADMIN')
 export class AdminEmpleadosController {
   constructor(private readonly peluqueroService: PeluqueroService) {}
 
