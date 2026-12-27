@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/database.module';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface FilaReservaCalendarioAdmin {
@@ -68,22 +69,25 @@ export class AdminCalendarioRepository {
     peluqueroId?: string | null,
   ): Promise<FilaReservaCalendarioAdmin[]> {
     // Limpieza de reservas temporales PENDIENTE_PAGO vencidas (RN-12, CU-01 6b)
+    const barberiaId = getCurrentBarberiaId();
     if (typeof this.db?.updateTable === 'function') {
-      const config = await this.db
+      let configQuery = this.db
         .selectFrom('configuracion')
         .select(['valor'])
-        .where('clave', '=', 'ventana_reserva_temporal_minutos')
-        .executeTakeFirst();
+        .where('clave', '=', 'ventana_reserva_temporal_minutos');
+      if (barberiaId) configQuery = configQuery.where('barberia_id', '=', barberiaId);
+      const config = await configQuery.executeTakeFirst();
 
       const ventanaMinutos = Number(config?.valor ?? 10);
       const limiteExpiracion = new Date(Date.now() - ventanaMinutos * 60 * 1000);
 
-      await this.db
+      let cleanQuery = this.db
         .updateTable('reservas')
         .set({ estado: 'CANCELADA' })
         .where('estado', '=', 'PENDIENTE_PAGO')
-        .where('created_at', '<=', limiteExpiracion)
-        .execute();
+        .where('created_at', '<=', limiteExpiracion);
+      if (barberiaId) cleanQuery = cleanQuery.where('barberia_id', '=', barberiaId);
+      await cleanQuery.execute();
     }
 
     let query = this.db
@@ -116,6 +120,10 @@ export class AdminCalendarioRepository {
       .where('r.fecha_hora_inicio', '>=', inicio)
       .where('r.fecha_hora_inicio', '<=', fin);
 
+    if (barberiaId) {
+      query = query.where('r.barberia_id', '=', barberiaId);
+    }
+
     if (peluqueroId) {
       query = query.where('r.peluquero_id', '=', peluqueroId);
     }
@@ -127,7 +135,8 @@ export class AdminCalendarioRepository {
    * Obtiene la lista de todos los peluqueros (con perfil) para renderizar las columnas del calendario.
    */
   async listarPeluqueros(): Promise<FilaPeluqueroAdmin[]> {
-    const filas = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios as u')
       .leftJoin('perfiles_peluquero as p', 'p.usuario_id', 'u.id')
       .select([
@@ -139,7 +148,11 @@ export class AdminCalendarioRepository {
         'p.foto_url as fotoUrl',
         'u.activo',
       ])
-      .where('u.rol', '=', 'PELUQUERO')
+      .where('u.rol', '=', 'PELUQUERO');
+    if (barberiaId) {
+      query = query.where('u.barberia_id', '=', barberiaId);
+    }
+    const filas = await query
       .orderBy('u.activo', 'desc')
       .orderBy('u.nombre', 'asc')
       .execute();
@@ -162,7 +175,8 @@ export class AdminCalendarioRepository {
     fechaInicioStr: string,
     fechaFinStr: string,
   ): Promise<FilaExcepcionAdmin[]> {
-    const filas = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('excepciones_horario as e')
       .select([
         'e.id',
@@ -174,9 +188,11 @@ export class AdminCalendarioRepository {
         'e.motivo',
       ])
       .where(sql<string>`e.fecha::text`, '>=', fechaInicioStr)
-      .where(sql<string>`e.fecha::text`, '<=', fechaFinStr)
-      .orderBy('e.fecha', 'asc')
-      .execute();
+      .where(sql<string>`e.fecha::text`, '<=', fechaFinStr);
+    if (barberiaId) {
+      query = query.where('e.barberia_id', '=', barberiaId);
+    }
+    const filas = await query.orderBy('e.fecha', 'asc').execute();
 
     return filas.map((f) => ({
       id: f.id,
@@ -193,14 +209,19 @@ export class AdminCalendarioRepository {
    * Obtiene todos los bloques de horario laboral semanal para sombrear la disponibilidad.
    */
   async listarHorariosLaborales(): Promise<FilaHorarioLaboralAdmin[]> {
-    const filas = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('horarios_laborales as h')
       .select([
         'h.peluquero_id as peluqueroId',
         'h.dia_semana as diaSemana',
         'h.hora_inicio as horaInicio',
         'h.hora_fin as horaFin',
-      ])
+      ]);
+    if (barberiaId) {
+      query = query.where('h.barberia_id', '=', barberiaId);
+    }
+    const filas = await query
       .orderBy('h.dia_semana', 'asc')
       .orderBy('h.hora_inicio', 'asc')
       .execute();

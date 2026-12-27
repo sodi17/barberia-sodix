@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database, TipoExcepcion } from '../database/schema';
 
 export interface FiltrosExcepciones {
@@ -29,6 +30,7 @@ export class ExcepcionesRepository {
    * Obtiene la lista de excepciones con información del peluquero si aplica (T-062, F-33).
    */
   async obtenerTodas(filtros?: FiltrosExcepciones) {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('excepciones_horario')
       .leftJoin('usuarios', 'usuarios.id', 'excepciones_horario.peluquero_id')
@@ -43,6 +45,10 @@ export class ExcepcionesRepository {
         'usuarios.nombre as peluquero_nombre',
         'usuarios.email as peluquero_email',
       ]);
+
+    if (barberiaId) {
+      query = query.where('excepciones_horario.barberia_id', '=', barberiaId);
+    }
 
     if (filtros?.peluqueroId !== undefined) {
       if (filtros.peluqueroId === null || filtros.peluqueroId === 'GLOBAL') {
@@ -71,9 +77,13 @@ export class ExcepcionesRepository {
    */
   async crearBatch(filas: InsertExcepcionData[]) {
     if (filas.length === 0) return [];
+    const barberiaId = getCurrentBarberiaId();
+    const conTenant = barberiaId
+      ? filas.map((f) => ({ ...f, barberia_id: barberiaId }))
+      : filas;
     return await this.db
       .insertInto('excepciones_horario')
-      .values(filas as any)
+      .values(conTenant as any)
       .returningAll()
       .execute();
   }

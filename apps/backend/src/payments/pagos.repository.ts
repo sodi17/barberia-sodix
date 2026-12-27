@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, type Selectable } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database, PagosTable, MedioPago } from '../database/schema';
 
 @Injectable()
@@ -19,9 +20,11 @@ export class PagosRepository {
     saldoPendiente: string | number,
     medioPago: MedioPago,
   ): Promise<Selectable<PagosTable>> {
+    const barberiaId = getCurrentBarberiaId();
     return await this.db
       .insertInto('pagos')
       .values({
+        ...(barberiaId ? { barberia_id: barberiaId } : {}),
         reserva_id: reservaId,
         monto_abono: String(montoAbono),
         saldo_pendiente: String(saldoPendiente),
@@ -157,9 +160,11 @@ export class PagosRepository {
         .execute();
 
       if (pago && Number(pago.monto_abono) > 0) {
+        const barberiaId = getCurrentBarberiaId();
         await trx
           .insertInto('movimientos_caja')
           .values({
+            ...(barberiaId ? { barberia_id: barberiaId } : {}),
             reserva_id: reservaId,
             monto: pago.monto_abono,
             medio_pago: pago.medio_pago,
@@ -222,9 +227,11 @@ export class PagosRepository {
             : Number(pago.monto_abono);
 
         if (montoDevuelto > 0) {
+          const barberiaId = getCurrentBarberiaId();
           await trx
             .insertInto('movimientos_caja')
             .values({
+              ...(barberiaId ? { barberia_id: barberiaId } : {}),
               reserva_id: reservaId,
               monto: montoDevuelto.toFixed(2),
               medio_pago: pago.medio_pago,
@@ -273,9 +280,11 @@ export class PagosRepository {
       if (!pagoExistente) {
         montoCobrado = Number(params.precioSnapshot);
         montoAbonoTotal = montoCobrado;
+        const barberiaId = getCurrentBarberiaId();
         const nuevo = await trx
           .insertInto('pagos')
           .values({
+            ...(barberiaId ? { barberia_id: barberiaId } : {}),
             reserva_id: params.reservaId,
             monto_abono: montoAbonoTotal.toFixed(2),
             saldo_pendiente: '0.00',
@@ -320,6 +329,7 @@ export class PagosRepository {
       await trx
         .insertInto('movimientos_caja')
         .values({
+          ...(getCurrentBarberiaId() ? { barberia_id: getCurrentBarberiaId() } : {}),
           reserva_id: params.reservaId,
           monto: montoCobrado.toFixed(2),
           medio_pago: params.medioPago,

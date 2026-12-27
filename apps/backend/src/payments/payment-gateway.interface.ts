@@ -5,6 +5,7 @@ export interface CargoParams {
   email: string;
   descripcion: string;
   metadata?: Record<string, string>;
+  secretKeyOverride?: string;
 }
 
 export interface ResultadoCargo {
@@ -20,6 +21,7 @@ export interface ReembolsoParams {
   cargoId: string;
   montoCentavos: number;
   motivo?: string;
+  secretKeyOverride?: string;
 }
 
 export interface ResultadoReembolso {

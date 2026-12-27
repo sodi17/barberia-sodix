@@ -685,7 +685,7 @@
               :precio-total="wizardStore.servicioSeleccionado?.precio || wizardStore.reservaCreada?.precioSnapshot || 0"
               :saldo-pendiente="0"
               :reserva-id="wizardStore.reservaCreada?.id"
-              :descripcion="`Reserva ${wizardStore.servicioSeleccionado?.nombre || ''} - Barbería Sodix`"
+              :descripcion="`Reserva ${wizardStore.servicioSeleccionado?.nombre || ''} - ${nombreBarberia}`"
               @token="onCulqiToken"
               @error="onCulqiError"
             />
@@ -722,7 +722,7 @@
             ¡Cita Confirmada Exitosamente!
           </h1>
           <p class="text-muted-marketing text-sm sm:text-base max-w-xl mx-auto">
-            Tu turno en Barbería Sodix ha sido asegurado. Hemos registrado tu pago correctamente.
+            Tu turno en {{ nombreBarberia }} ha sido asegurado. Hemos registrado tu pago correctamente.
           </p>
         </div>
 
@@ -855,6 +855,7 @@ import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useReservaWizardStore } from '../stores/reservaWizard';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 import AppHeader from '../components/AppHeader.vue';
 import CalendarioDisponibilidad, { type BloqueSeleccionadoEvent } from '../components/CalendarioDisponibilidad.vue';
 import CulqiCheckout from '../components/CulqiCheckout.vue';
@@ -906,6 +907,13 @@ const procesandoInvitado = ref(false);
 const errorInvitado = ref<string | null>(null);
 const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const googleAuthUrl = `${apiBaseUrl}/api/auth/google?state=${encodeURIComponent('/reservar')}`;
+const nombreBarberia = (() => {
+  try {
+    return useTenantStore().nombre || 'Barbería Sodix';
+  } catch {
+    return 'Barbería Sodix';
+  }
+})();
 
 // Estado del contador regresivo (T-039)
 const segundosRestantes = ref<number>(0);

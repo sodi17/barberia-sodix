@@ -4,7 +4,7 @@
       <!-- Logo de Marca -->
       <RouterLink to="/" @click="cerrarTodo" class="flex items-center gap-2 group">
         <Scissors class="w-7 h-7 text-accent transition-transform group-hover:rotate-45" />
-        <span class="font-display text-3xl tracking-widest text-accent font-bold">SODIX</span>
+        <span class="font-display text-3xl tracking-widest text-accent font-bold">{{ nombreMarca }}</span>
       </RouterLink>
 
       <!-- Enlaces de Navegación Desktop -->
@@ -448,6 +448,7 @@ import {
   Settings,
 } from 'lucide-vue-next';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 
 const rawRoute = useRoute();
 const rawRouter = useRouter();
@@ -462,6 +463,15 @@ try {
 } catch {
   authStore = { isAuthenticated: false, user: null, logout: async () => {} };
 }
+
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = { nombreCorto: 'SODIX' };
+}
+
+const nombreMarca = computed(() => tenantStore?.nombreCorto || 'SODIX');
 
 const estaAutenticado = computed(() => Boolean(authStore?.isAuthenticated));
 const usuarioActual = computed(() => authStore?.user || null);

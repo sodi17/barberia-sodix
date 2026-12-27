@@ -27,7 +27,7 @@ export class CulqiGatewayService implements IPaymentGateway {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.config.secretKey}`,
+          Authorization: `Bearer ${params.secretKeyOverride || this.config.secretKey}`,
         },
         body: JSON.stringify({
           amount: params.montoCentavos,
@@ -138,7 +138,7 @@ export class CulqiGatewayService implements IPaymentGateway {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.config.secretKey}`,
+          Authorization: `Bearer ${params.secretKeyOverride || this.config.secretKey}`,
         },
         body: JSON.stringify({
           charge_id: params.cargoId,
@@ -187,7 +187,7 @@ export class CulqiGatewayService implements IPaymentGateway {
         try {
           const chargeResponse = await fetch(`${this.baseUrl}/charges/${params.cargoId}`, {
             headers: {
-              Authorization: `Bearer ${this.config.secretKey}`,
+              Authorization: `Bearer ${params.secretKeyOverride || this.config.secretKey}`,
             },
           });
           const chargeData: any = await chargeResponse.json();
@@ -222,7 +222,7 @@ export class CulqiGatewayService implements IPaymentGateway {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${this.config.secretKey}`,
+              Authorization: `Bearer ${params.secretKeyOverride || this.config.secretKey}`,
             },
             body: JSON.stringify({
               charge_id: params.cargoId,

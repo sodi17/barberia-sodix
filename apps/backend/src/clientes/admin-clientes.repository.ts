@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface FilaClienteAdmin {
@@ -33,6 +34,7 @@ export class AdminClientesRepository {
    * Lista los usuarios con rol='CLIENTE' aplicando búsqueda, filtros de estado y paginación.
    */
   async listarClientes(filtros: FiltrosClientesAdmin): Promise<FilaClienteAdmin[]> {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('usuarios as u')
       .leftJoin('reservas as r', 'r.cliente_id', 'u.id')
@@ -56,6 +58,10 @@ export class AdminClientesRepository {
         'u.activo',
         'u.created_at',
       ]);
+
+    if (barberiaId) {
+      query = query.where('u.barberia_id', '=', barberiaId);
+    }
 
     // Filtro por término de búsqueda (nombre, email, teléfono)
     if (filtros.busqueda && filtros.busqueda.trim()) {
@@ -93,10 +99,14 @@ export class AdminClientesRepository {
    * Cuenta el total de clientes que coinciden con los filtros aplicados.
    */
   async contarClientes(filtros: FiltrosClientesAdmin): Promise<number> {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('usuarios as u')
       .select(sql<number>`count(u.id)::int`.as('total'))
       .where('u.rol', '=', 'CLIENTE');
+    if (barberiaId) {
+      query = query.where('u.barberia_id', '=', barberiaId);
+    }
 
     if (filtros.busqueda && filtros.busqueda.trim()) {
       const termino = `%${filtros.busqueda.trim()}%`;

@@ -171,35 +171,45 @@
       <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2">
           <Scissors class="w-4 h-4 text-accent" />
-          <span class="font-display tracking-widest text-accent text-lg">BARBERÍA SODIX</span>
+          <span class="font-display tracking-widest text-accent text-lg uppercase">{{ nombreBarberia }}</span>
         </div>
-        <p>© 2026 Barbería Sodix. Todos los derechos reservados.</p>
+        <p>© 2026 {{ nombreBarberia }}. Todos los derechos reservados.</p>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Scissors, Calendar, Clock, MapPin, Phone, User } from 'lucide-vue-next';
 import DivisorPeine from '../components/DivisorPeine.vue';
 import AppHeader from '../components/AppHeader.vue';
 import ServicioCard, { type Servicio } from '../components/ServicioCard.vue';
 import PeluqueroCard from '../components/PeluqueroCard.vue';
+import { useTenantStore } from '../stores/tenant';
 
-// 4. Datos estáticos del local (propuesta aprobada)
-const INFORMACION_LOCAL = {
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = null;
+}
+
+const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
+
+// 4. Datos del local (dinámicos por tenant con fallback)
+const INFORMACION_LOCAL = computed(() => ({
   horario: {
     semana: '9:00 AM - 8:00 PM',
     domingo: '10:00 AM - 4:00 PM',
   },
-  direccion: 'Av. José Larco 456, Miraflores, Lima - Perú',
+  direccion: tenantStore?.barberia?.direccion || 'Av. José Larco 456, Miraflores, Lima - Perú',
   contacto: {
-    telefono: '+51 987 654 321',
-    email: 'contacto@barberiasodix.pe',
+    telefono: tenantStore?.barberia?.telefono || '+51 987 654 321',
+    email: tenantStore?.barberia?.emailContacto || 'contacto@barberiasodix.pe',
   },
-};
+}));
 
 // 2. Estado de Servicios Destacados (GET /api/servicios)
 const serviciosDestacados = ref<Servicio[]>([]);

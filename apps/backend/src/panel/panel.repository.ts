@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface FilaAgendaReserva {
@@ -106,22 +107,25 @@ export class PanelRepository {
     fechaFin: Date,
   ): Promise<FilaAgendaReserva[]> {
     // Limpieza de reservas temporales PENDIENTE_PAGO vencidas (RN-12, CU-01 6b)
+    const barberiaId = getCurrentBarberiaId();
     if (typeof this.db?.updateTable === 'function') {
-      const config = await this.db
+      let configQuery = this.db
         .selectFrom('configuracion')
         .select(['valor'])
-        .where('clave', '=', 'ventana_reserva_temporal_minutos')
-        .executeTakeFirst();
+        .where('clave', '=', 'ventana_reserva_temporal_minutos');
+      if (barberiaId) configQuery = configQuery.where('barberia_id', '=', barberiaId);
+      const config = await configQuery.executeTakeFirst();
 
       const ventanaMinutos = Number(config?.valor ?? 10);
       const limiteExpiracion = new Date(Date.now() - ventanaMinutos * 60 * 1000);
 
-      await this.db
+      let cleanQuery = this.db
         .updateTable('reservas')
         .set({ estado: 'CANCELADA' })
         .where('estado', '=', 'PENDIENTE_PAGO')
-        .where('created_at', '<=', limiteExpiracion)
-        .execute();
+        .where('created_at', '<=', limiteExpiracion);
+      if (barberiaId) cleanQuery = cleanQuery.where('barberia_id', '=', barberiaId);
+      await cleanQuery.execute();
     }
 
     return await this.db

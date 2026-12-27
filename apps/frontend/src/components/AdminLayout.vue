@@ -16,7 +16,7 @@
 
         <RouterLink to="/admin/calendario" class="flex items-center gap-2">
           <Scissors class="w-5 h-5 text-accent" />
-          <span class="font-display text-2xl tracking-widest text-accent font-bold">SODIX</span>
+          <span class="font-display text-2xl tracking-widest text-accent font-bold">{{ nombreMarca }}</span>
           <span class="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-accent/15 text-accent border border-accent/30 ml-1">
             Admin
           </span>
@@ -152,6 +152,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 import {
   Menu,
   X,
@@ -166,6 +167,8 @@ import {
   ExternalLink,
   ShieldCheck,
   Wallet,
+  Store,
+  Building2,
 } from 'lucide-vue-next';
 
 let route: any;
@@ -188,6 +191,15 @@ try {
 } catch {
   authStore = { user: null, logout: async () => {} };
 }
+
+let tenantStore: any;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = { nombreCorto: 'SODIX' };
+}
+
+const nombreMarca = computed(() => tenantStore?.nombreCorto || 'SODIX');
 
 const drawerAbierto = ref(false);
 
@@ -225,17 +237,24 @@ const inicialesAdmin = computed(() => {
   return `${partes[0][0]}${partes[1][0]}`.toUpperCase();
 });
 
-const enlacesAdmin = [
-  { id: 'calendario', path: '/admin/calendario', titulo: 'Calendario Maestro', icono: Calendar },
-  { id: 'reservas', path: '/admin/reservas', titulo: 'Gestión Reservas', icono: CalendarDays },
-  { id: 'servicios', path: '/admin/servicios', titulo: 'Servicios', icono: Scissors },
-  { id: 'empleados', path: '/admin/empleados', titulo: 'Equipo de Barberos', icono: ShieldCheck },
-  { id: 'clientes', path: '/admin/clientes', titulo: 'Clientes', icono: Users },
-  { id: 'caja', path: '/admin/caja', titulo: 'Caja Diaria', icono: Wallet },
-  { id: 'reportes', path: '/admin/reportes', titulo: 'Reportes y Métricas', icono: BarChart3 },
-  { id: 'excepciones', path: '/admin/excepciones', titulo: 'Feriados y Cierres', icono: CalendarOff },
-  { id: 'configuracion', path: '/admin/configuracion', titulo: 'Configuración', icono: Settings },
-];
+const enlacesAdmin = computed(() => {
+  const items = [
+    { id: 'calendario', path: '/admin/calendario', titulo: 'Calendario Maestro', icono: Calendar },
+    { id: 'reservas', path: '/admin/reservas', titulo: 'Gestión Reservas', icono: CalendarDays },
+    { id: 'servicios', path: '/admin/servicios', titulo: 'Servicios', icono: Scissors },
+    { id: 'empleados', path: '/admin/empleados', titulo: 'Equipo de Barberos', icono: ShieldCheck },
+    { id: 'clientes', path: '/admin/clientes', titulo: 'Clientes', icono: Users },
+    { id: 'caja', path: '/admin/caja', titulo: 'Caja Diaria', icono: Wallet },
+    { id: 'reportes', path: '/admin/reportes', titulo: 'Reportes y Métricas', icono: BarChart3 },
+    { id: 'excepciones', path: '/admin/excepciones', titulo: 'Feriados y Cierres', icono: CalendarOff },
+    { id: 'barberia', path: '/admin/barberia', titulo: 'Mi Barbería y Pagos', icono: Store },
+    { id: 'configuracion', path: '/admin/configuracion', titulo: 'Configuración', icono: Settings },
+  ];
+  if (authStore.user?.rol === 'SUPER_ADMIN') {
+    items.unshift({ id: 'superadmin', path: '/superadmin', titulo: 'Panel SaaS', icono: Building2 });
+  }
+  return items;
+});
 
 const esRutaActiva = (path: string) => {
   const currentPath = route?.path || '';

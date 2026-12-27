@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, type Insertable, type Selectable } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type {
   Database,
   ReservasTable,
@@ -20,9 +21,13 @@ export class ReservasRepository {
    * Inserta una nueva reserva en la tabla reservas.
    */
   async insertar(datos: Insertable<ReservasTable>): Promise<Selectable<ReservasTable>> {
+    const barberiaId = getCurrentBarberiaId();
     return await this.db
       .insertInto('reservas')
-      .values(datos)
+      .values({
+        ...(barberiaId ? { barberia_id: barberiaId } : {}),
+        ...datos,
+      })
       .returningAll()
       .executeTakeFirstOrThrow();
   }
@@ -31,25 +36,29 @@ export class ReservasRepository {
    * Obtiene un servicio activo por su ID.
    */
   async obtenerServicioActivo(id: string): Promise<Selectable<ServiciosTable> | undefined> {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('servicios')
       .selectAll()
       .where('id', '=', id)
-      .where('activo', '=', true)
-      .executeTakeFirst();
+      .where('activo', '=', true);
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    return await query.executeTakeFirst();
   }
 
   /**
    * Obtiene un usuario con rol 'PELUQUERO' y activo por su ID.
    */
   async obtenerPeluqueroActivo(id: string): Promise<Selectable<UsuariosTable> | undefined> {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios')
       .selectAll()
       .where('id', '=', id)
       .where('rol', '=', 'PELUQUERO')
-      .where('activo', '=', true)
-      .executeTakeFirst();
+      .where('activo', '=', true);
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    return await query.executeTakeFirst();
   }
 
   /**

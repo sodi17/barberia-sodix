@@ -3,6 +3,8 @@ export interface SendEmailOptions {
   asunto: string;
   contenido: string;
   contenidoHtml?: string;
+  fromName?: string;
+  replyTo?: string;
 }
 
 export interface EmailResult {

@@ -20,6 +20,9 @@ import AdminClientes from '../views/AdminClientes.vue';
 import AdminReportes from '../views/AdminReportes.vue';
 import AdminConfiguracion from '../views/AdminConfiguracion.vue';
 import AdminCaja from '../views/AdminCaja.vue';
+import AdminBarberia from '../views/AdminBarberia.vue';
+import SuperAdminBarberias from '../views/SuperAdminBarberias.vue';
+import { useTenantStore } from '../stores/tenant';
 
 const PlaceholderView = {
   template: '<div class="p-8 text-center"><h1 class="text-2xl font-bold">Vista en construcción</h1></div>',
@@ -155,13 +158,41 @@ const router = createRouter({
       path: '/admin/configuracion',
       name: 'admin-configuracion',
       component: AdminConfiguracion,
-      meta: { requiresAuth: true, roles: ['ADMINISTRADOR'] },
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'SUPER_ADMIN'] },
     },
+    {
+      path: '/admin/barberia',
+      name: 'admin-barberia',
+      component: AdminBarberia,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'SUPER_ADMIN'] },
+    },
+    {
+      path: '/superadmin',
+      name: 'superadmin-barberias',
+      component: SuperAdminBarberias,
+      meta: { requiresAuth: true, roles: ['SUPER_ADMIN'] },
+    },
+    // Rutas Multi-tenant SaaS por slug (/b/:slug)
+    { path: '/b/:slug', name: 'tenant-home', component: Home },
+    { path: '/b/:slug/servicios', name: 'tenant-servicios', component: Servicios },
+    { path: '/b/:slug/peluqueros', name: 'tenant-peluqueros', component: Peluqueros },
+    { path: '/b/:slug/reservar', name: 'tenant-reservar', component: Reservar },
+    { path: '/b/:slug/login', name: 'tenant-login', component: Login, meta: { guestOnly: true } },
+    { path: '/b/:slug/registro', name: 'tenant-registro', component: Registro, meta: { guestOnly: true } },
   ],
 });
 
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
+  const tenantStore = useTenantStore();
+
+  const slugParam = typeof to.params.slug === 'string' ? to.params.slug : null;
+  if (slugParam) {
+    await tenantStore.cargarPorSlug(slugParam);
+  } else if (!tenantStore.ultimoSlugCargado) {
+    // En rutas raíz mantiene 'sodix' por defecto sin bloquear si aún no migró
+    tenantStore.cargarPorSlug('sodix').catch(() => {});
+  }
 
   if (!authStore.initialized) {
     await authStore.fetchPerfil();
@@ -169,6 +200,7 @@ router.beforeEach(async (to) => {
 
   if (to.meta.guestOnly && authStore.isAuthenticated) {
     const rol = authStore.userRol;
+    if (rol === 'SUPER_ADMIN') return '/superadmin';
     if (rol === 'ADMINISTRADOR') return '/admin/servicios';
     if (rol === 'PELUQUERO') return '/panel/agenda';
     return '/';
@@ -180,6 +212,7 @@ router.beforeEach(async (to) => {
 
   if (to.meta.roles && Array.isArray(to.meta.roles) && authStore.userRol) {
     if (!to.meta.roles.includes(authStore.userRol)) {
+      if (authStore.userRol === 'SUPER_ADMIN') return '/superadmin';
       if (authStore.userRol === 'ADMINISTRADOR') return '/admin/servicios';
       if (authStore.userRol === 'PELUQUERO') return '/panel/agenda';
       return '/';

@@ -107,6 +107,7 @@ export class AuthService {
       email: usuario.email,
       rol: usuario.rol,
       nombre: usuario.nombre,
+      ...(usuario.barberia_id ? { barberiaId: usuario.barberia_id } : {}),
     });
 
     res.cookie(AUTH_COOKIE_NAME, token, COOKIE_OPTIONS);
@@ -117,6 +118,7 @@ export class AuthService {
       email: usuario.email,
       telefono: usuario.telefono,
       rol: usuario.rol,
+      ...(usuario.barberia_id ? { barberiaId: usuario.barberia_id } : {}),
     };
   }
 
@@ -192,6 +194,7 @@ export class AuthService {
       email: usuario.email,
       rol: usuario.rol,
       nombre: usuario.nombre,
+      ...(usuario.barberia_id ? { barberiaId: usuario.barberia_id } : {}),
     });
 
     return {
@@ -282,6 +285,7 @@ export class AuthService {
       email: usuario.email,
       rol: usuario.rol,
       nombre: usuario.nombre,
+      ...(usuario.barberia_id ? { barberiaId: usuario.barberia_id } : {}),
     });
 
     res.cookie(AUTH_COOKIE_NAME, token, COOKIE_OPTIONS);
@@ -292,6 +296,7 @@ export class AuthService {
       email: usuario.email,
       telefono: usuario.telefono,
       rol: usuario.rol,
+      ...(usuario.barberia_id ? { barberiaId: usuario.barberia_id } : {}),
     };
   }
 }

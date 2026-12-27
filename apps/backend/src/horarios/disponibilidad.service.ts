@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Kysely } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface ConsultarDisponibilidadParams {
@@ -32,14 +33,16 @@ export class DisponibilidadService {
     params: ConsultarDisponibilidadParams,
   ): Promise<BloqueDisponibilidad[]> {
     const { servicioId, fecha, peluqueroId } = params;
+    const barberiaId = getCurrentBarberiaId();
 
     // 1. Obtener y validar servicio (debe existir y estar activo)
-    const servicio = await this.db
+    let srvQuery = this.db
       .selectFrom('servicios')
       .select(['id', 'duracion_minutos', 'activo'])
       .where('id', '=', servicioId)
-      .where('activo', '=', true)
-      .executeTakeFirst();
+      .where('activo', '=', true);
+    if (barberiaId) srvQuery = srvQuery.where('barberia_id', '=', barberiaId);
+    const servicio = await srvQuery.executeTakeFirst();
 
     if (!servicio) {
       throw new NotFoundException('El servicio solicitado no existe o no está activo.');
@@ -48,11 +51,12 @@ export class DisponibilidadService {
     const duracionMinutos = servicio.duracion_minutos;
 
     // 2. Obtener parámetros de configuración (RN-03, RN-04, RN-12)
-    const configs = await this.db
+    let cfgQuery = this.db
       .selectFrom('configuracion')
       .select(['clave', 'valor'])
-      .where('clave', 'in', ['anticipacion_minima_horas', 'horizonte_maximo_dias', 'ventana_reserva_temporal_minutos'])
-      .execute();
+      .where('clave', 'in', ['anticipacion_minima_horas', 'horizonte_maximo_dias', 'ventana_reserva_temporal_minutos']);
+    if (barberiaId) cfgQuery = cfgQuery.where('barberia_id', '=', barberiaId);
+    const configs = await cfgQuery.execute();
 
     const configMap = new Map(configs.map((c) => [c.clave, c.valor]));
     const anticipacionMinimaHoras = Number(configMap.get('anticipacion_minima_horas') ?? 1);
@@ -62,12 +66,13 @@ export class DisponibilidadService {
     // 2.1 Limpiar reservas temporales PENDIENTE_PAGO vencidas para liberar slots (CU-01 6b)
     if (typeof this.db?.updateTable === 'function') {
       const limiteExpiracion = new Date(Date.now() - ventanaMinutos * 60 * 1000);
-      await this.db
+      let cleanQuery = this.db
         .updateTable('reservas')
         .set({ estado: 'CANCELADA' })
         .where('estado', '=', 'PENDIENTE_PAGO')
-        .where('created_at', '<=', limiteExpiracion)
-        .execute();
+        .where('created_at', '<=', limiteExpiracion);
+      if (barberiaId) cleanQuery = cleanQuery.where('barberia_id', '=', barberiaId);
+      await cleanQuery.execute();
     }
 
     // 3. Validar horizonte máximo y fechas pasadas (RN-03, RN-04)
@@ -93,25 +98,27 @@ export class DisponibilidadService {
     // 4. Obtener peluqueros a evaluar (D-011)
     let peluqueros: { id: string }[] = [];
     if (peluqueroId) {
-      const peluquero = await this.db
+      let pelQuery = this.db
         .selectFrom('usuarios')
         .select(['id'])
         .where('id', '=', peluqueroId)
         .where('rol', '=', 'PELUQUERO')
-        .where('activo', '=', true)
-        .executeTakeFirst();
+        .where('activo', '=', true);
+      if (barberiaId) pelQuery = pelQuery.where('barberia_id', '=', barberiaId);
+      const peluquero = await pelQuery.executeTakeFirst();
 
       if (!peluquero) {
         throw new NotFoundException('El peluquero solicitado no existe o no está activo.');
       }
       peluqueros = [peluquero];
     } else {
-      peluqueros = await this.db
+      let pelQuery = this.db
         .selectFrom('usuarios')
         .select(['id'])
         .where('rol', '=', 'PELUQUERO')
-        .where('activo', '=', true)
-        .execute();
+        .where('activo', '=', true);
+      if (barberiaId) pelQuery = pelQuery.where('barberia_id', '=', barberiaId);
+      peluqueros = await pelQuery.execute();
 
       if (peluqueros.length === 0) {
         return [];
@@ -119,12 +126,13 @@ export class DisponibilidadService {
     }
 
     // 5. Consultar excepciones de horario globales (peluquero_id IS NULL) para esta fecha
-    const excepcionesGlobales = await this.db
+    let excGlobalQuery = this.db
       .selectFrom('excepciones_horario')
       .selectAll()
       .where('fecha', '=', fecha as any)
-      .where('peluquero_id', 'is', null)
-      .execute();
+      .where('peluquero_id', 'is', null);
+    if (barberiaId) excGlobalQuery = excGlobalQuery.where('barberia_id', '=', barberiaId);
+    const excepcionesGlobales = await excGlobalQuery.execute();
 
     // Si hay un CIERRE global para todo el local, no hay disponibilidad para nadie
     const hayCierreGlobal = excepcionesGlobales.some((e) => e.tipo === 'CIERRE');

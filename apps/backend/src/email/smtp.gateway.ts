@@ -48,8 +48,16 @@ export class SmtpGateway implements IEmailGateway {
 
       this.logger.log(`Enviando email a ${destinatarioStr} - Asunto: "${options.asunto}"`);
 
+      let fromHeader = this.defaultFrom;
+      if (options.fromName) {
+        const matchEmail = this.defaultFrom.match(/<([^>]+)>/);
+        const emailAddr = matchEmail ? matchEmail[1] : this.defaultFrom;
+        fromHeader = `"${options.fromName}" <${emailAddr}>`;
+      }
+
       const info = await this.transporter.sendMail({
-        from: this.defaultFrom,
+        from: fromHeader,
+        replyTo: options.replyTo || undefined,
         to: destinatarioStr,
         subject: options.asunto,
         text: options.contenido,

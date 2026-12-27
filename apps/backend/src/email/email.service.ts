@@ -22,6 +22,7 @@ export class EmailService {
     asunto: string,
     contenido: string,
     contenidoHtml?: string,
+    meta?: { fromName?: string; replyTo?: string },
   ): Promise<EmailResult> {
     this.logger.debug(`EmailService.enviar solicitado para: ${destinatario}`);
 
@@ -30,6 +31,8 @@ export class EmailService {
       asunto,
       contenido,
       contenidoHtml,
+      ...(meta?.fromName ? { fromName: meta.fromName } : {}),
+      ...(meta?.replyTo ? { replyTo: meta.replyTo } : {}),
     });
   }
 }

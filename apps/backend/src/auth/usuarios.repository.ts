@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely, Transaction } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database, RolUsuario } from '../database/schema';
 
 export interface CrearUsuarioDatos {
@@ -27,9 +28,11 @@ export class UsuariosRepository {
 
   async crear(datos: CrearUsuarioDatos, trx?: Transaction<Database>) {
     const executor = trx || this.db;
+    const barberiaId = getCurrentBarberiaId();
     return executor
       .insertInto('usuarios')
       .values({
+        ...(barberiaId ? { barberia_id: barberiaId } : {}),
         nombre: datos.nombre,
         email: datos.email,
         telefono: datos.telefono ?? null,
@@ -51,20 +54,28 @@ export class UsuariosRepository {
 
   async buscarPorEmail(email: string, trx?: Transaction<Database>) {
     const executor = trx || this.db;
-    return executor
+    const barberiaId = getCurrentBarberiaId();
+    let query = executor
       .selectFrom('usuarios')
       .selectAll()
-      .where('email', '=', email)
-      .executeTakeFirst();
+      .where('email', '=', email);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    return query.executeTakeFirst();
   }
 
   async buscarPorTelefono(telefono: string, trx?: Transaction<Database>) {
     const executor = trx || this.db;
-    return executor
+    const barberiaId = getCurrentBarberiaId();
+    let query = executor
       .selectFrom('usuarios')
       .selectAll()
-      .where('telefono', '=', telefono)
-      .executeTakeFirst();
+      .where('telefono', '=', telefono);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    return query.executeTakeFirst();
   }
 
   async buscarPorId(id: string, trx?: Transaction<Database>) {

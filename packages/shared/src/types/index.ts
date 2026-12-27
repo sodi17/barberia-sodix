@@ -7,7 +7,7 @@
 // User & Auth Types
 // ============================================
 
-export type UserRole = 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR';
+export type UserRole = 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR' | 'SUPER_ADMIN';
 
 export interface User {
   id: string;
@@ -29,6 +29,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   rol: UserRole;
+  barberiaId?: string;
+  barberiaSlug?: string;
   iat?: number;
   exp?: number;
 }

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface FilaMovimientoCaja {
@@ -41,7 +42,8 @@ export class CajaRepository {
     inicioDia: Date,
     finDia: Date,
   ): Promise<FilaMovimientoCaja[]> {
-    return (await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('movimientos_caja as mc')
       .innerJoin('reservas as r', 'r.id', 'mc.reserva_id')
       .innerJoin('usuarios as cli', 'cli.id', 'r.cliente_id')
@@ -61,16 +63,17 @@ export class CajaRepository {
         'pel.nombre as peluqueroNombre',
       ])
       .where('mc.created_at', '>=', inicioDia)
-      .where('mc.created_at', '<', finDia)
-      .orderBy('mc.created_at', 'desc')
-      .execute()) as FilaMovimientoCaja[];
+      .where('mc.created_at', '<', finDia);
+    if (barberiaId) query = query.where('mc.barberia_id', '=', barberiaId);
+    return (await query.orderBy('mc.created_at', 'desc').execute()) as FilaMovimientoCaja[];
   }
 
   async obtenerPendientesCobroRango(
     inicioDia: Date,
     finDia: Date,
   ): Promise<FilaPendienteCobro[]> {
-    return (await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas as r')
       .innerJoin('usuarios as cli', 'cli.id', 'r.cliente_id')
       .innerJoin('usuarios as pel', 'pel.id', 'r.peluquero_id')
@@ -96,8 +99,8 @@ export class CajaRepository {
           eb('p.id', 'is', null),
           eb(sql`p.saldo_pendiente::numeric`, '>', 0),
         ]),
-      )
-      .orderBy('r.fecha_hora_inicio', 'asc')
-      .execute()) as FilaPendienteCobro[];
+      );
+    if (barberiaId) query = query.where('r.barberia_id', '=', barberiaId);
+    return (await query.orderBy('r.fecha_hora_inicio', 'asc').execute()) as FilaPendienteCobro[];
   }
 }

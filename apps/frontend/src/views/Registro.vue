@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useForm, useField } from 'vee-validate';
 import { toTypedSchema } from '@vee-validate/zod';
 import { registerSchema, type RegisterInput } from '@barberia-sodix/shared';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 import { AlertCircle, CheckCircle2, Loader2, Scissors } from 'lucide-vue-next';
 import BotonGoogle from '../components/BotonGoogle.vue';
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = null;
+}
+const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
 
 const errorMessage = ref<string | null>(null);
 const successMessage = ref<string | null>(null);
@@ -81,7 +89,7 @@ defineExpose({
         Crear una Cuenta
       </h2>
       <p class="mt-1 text-sm text-stone-600">
-        Regístrate para reservar tus citas en Barbería Sodix
+        Regístrate para reservar tus citas en {{ nombreBarberia }}
       </p>
     </div>
 
@@ -97,7 +105,7 @@ defineExpose({
           <div>
             <p class="font-semibold text-stone-900">Crea tu cuenta</p>
             <p class="mt-0.5 text-xs text-stone-600">
-              Solo te tomará un minuto para confirmar y asegurar tu cita en Barbería Sodix.
+              Solo te tomará un minuto para confirmar y asegurar tu cita en {{ nombreBarberia }}.
             </p>
           </div>
         </div>

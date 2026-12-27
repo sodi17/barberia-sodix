@@ -1,6 +1,7 @@
 import { Injectable, Inject } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 import type {
   AgrupacionPeriodo,
@@ -150,10 +151,15 @@ export class ReportesRepository {
    * Lista los peluqueros sobre los que se calculará la ocupación.
    */
   async listarPeluqueros(peluqueroId?: string) {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('usuarios')
       .select(['id', 'nombre', 'email', 'activo'])
       .where('rol', '=', 'PELUQUERO');
+
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
 
     if (peluqueroId) {
       query = query.where('id', '=', peluqueroId);
@@ -236,7 +242,8 @@ export class ReportesRepository {
    * Obtiene citas completadas/confirmadas e ingresos generados por peluquero en el período.
    */
   async obtenerProduccionPorPeluquero(desde: Date, hasta: Date) {
-    const filas = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas')
       .select([
         'peluquero_id as peluqueroId',
@@ -246,9 +253,11 @@ export class ReportesRepository {
       ])
       .where('fecha_hora_inicio', '>=', desde)
       .where('fecha_hora_inicio', '<=', hasta)
-      .where('estado', 'in', ['COMPLETADA', 'CONFIRMADA'])
-      .groupBy('peluquero_id')
-      .execute();
+      .where('estado', 'in', ['COMPLETADA', 'CONFIRMADA']);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    const filas = await query.groupBy('peluquero_id').execute();
 
     return new Map<
       string,

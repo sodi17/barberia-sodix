@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
+import { useTenantStore } from '../stores/tenant';
+
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = null;
+}
 
 interface Props {
   montoAbono: number | string;
@@ -39,6 +47,7 @@ const precioTotalNumero = computed(
 const culqiPublicKey = computed(() => {
   return (
     props.publicKey ||
+    tenantStore?.culqiPublicKey ||
     (import.meta.env?.VITE_CULQI_PUBLIC_KEY as string) ||
     (import.meta.env?.CULQI_PUBLIC_KEY as string) ||
     'pk_test_xN1Eoj2WZROV6dw3'
@@ -124,7 +133,7 @@ async function iniciarPago() {
   try {
     Culqi.publicKey = culqiPublicKey.value;
     Culqi.settings({
-      title: 'Barbería Sodix',
+      title: tenantStore?.nombre || 'Barbería Sodix',
       currency: props.moneda || 'PEN',
       amount: Math.max(100, Math.round(abonoNumero.value * 100)), // En centavos
     });

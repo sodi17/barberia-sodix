@@ -1,6 +1,7 @@
 import {
   Injectable,
   Inject,
+  Optional,
   NotFoundException,
   ForbiddenException,
   BadRequestException,
@@ -10,6 +11,8 @@ import { PagosRepository } from './pagos.repository';
 import { ReservasRepository } from '../reservas/reservas.repository';
 import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { EmailService } from '../email/email.service';
+import { BarberiasService } from '../barberias/barberias.service';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import { generarEmailConfirmacionReserva } from '../email/templates/confirmacion-reserva.template';
 import { PAYMENT_GATEWAY, type IPaymentGateway } from './payment-gateway.interface';
 import type { Selectable } from 'kysely';
@@ -44,6 +47,8 @@ export class PagosService {
     @Inject(PAYMENT_GATEWAY)
     private readonly paymentGateway: IPaymentGateway,
     private readonly emailService: EmailService,
+    @Optional()
+    private readonly barberiasService?: BarberiasService,
   ) {}
 
   /**
@@ -129,16 +134,25 @@ export class PagosService {
     // 7. Invocar a la pasarela de pagos (Culqi)
     try {
       const montoCentavos = Math.round(montoAbono * 100);
+      const barberiaId = getCurrentBarberiaId();
+      const credsCulqi = this.barberiasService
+        ? await this.barberiasService.obtenerCredencialesCulqi(barberiaId).catch(() => null)
+        : null;
+      const barberiaActual = this.barberiasService
+        ? await this.barberiasService.obtenerAdmin(barberiaId).catch(() => null)
+        : null;
       const cargo = await this.paymentGateway.crearCargo({
         token: dto.culqiToken,
         montoCentavos,
         moneda: 'PEN',
         email: clienteEmail,
-        descripcion: `Abono Reserva Barbería Sodix`,
+        descripcion: `Abono Reserva ${barberiaActual?.nombre || 'Barbería Sodix'}`,
         metadata: {
           reserva_id: dto.reservaId,
           pago_id: pago.id,
+          ...(barberiaId ? { barberia_id: barberiaId } : {}),
         },
+        ...(credsCulqi?.secretKey ? { secretKeyOverride: credsCulqi.secretKey } : {}),
       });
 
       if (cargo.estado === 'APROBADO') {
@@ -380,11 +394,22 @@ export class PagosService {
         frontendUrl,
       });
 
+      const barberiaIdEmail = getCurrentBarberiaId();
+      const barberiaMeta = this.barberiasService
+        ? await this.barberiasService.obtenerAdmin(barberiaIdEmail).catch(() => null)
+        : null;
+
       const resultado = await this.emailService.enviar(
         emailDestinatario,
         emailGenerado.asunto,
         emailGenerado.contenido,
         emailGenerado.contenidoHtml,
+        barberiaMeta
+          ? {
+              fromName: barberiaMeta.nombre,
+              replyTo: barberiaMeta.emailContacto || undefined,
+            }
+          : undefined,
       );
 
       if (resultado.success) {

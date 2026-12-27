@@ -19,7 +19,7 @@ export const phoneSchema = z
 // Auth & User Schemas
 // ============================================
 
-export const rolUsuarioSchema = z.enum(['CLIENTE', 'PELUQUERO', 'ADMINISTRADOR']);
+export const rolUsuarioSchema = z.enum(['CLIENTE', 'PELUQUERO', 'ADMINISTRADOR', 'SUPER_ADMIN']);
 
 export const loginSchema = z
   .object({
@@ -1238,6 +1238,100 @@ export interface ComisionesBarberosResponse {
     gananciaNetaLocal: number;
   };
   barberos: ComisionBarberoItemDto[];
+}
+
+// ============================================
+// SaaS Multi-tenant: Barberías
+// ============================================
+
+export const slugBarberiaSchema = z
+  .string()
+  .min(2, 'El identificador debe tener al menos 2 caracteres')
+  .max(60, 'El identificador no puede superar 60 caracteres')
+  .regex(/^[a-z0-9-]+$/, 'Solo letras minúsculas, números y guiones');
+
+export const crearBarberiaSuperAdminSchema = z
+  .object({
+    nombre: z.string().min(2).max(150),
+    slug: slugBarberiaSchema,
+    emailContacto: emailSchema.optional().or(z.literal('')),
+    telefono: z.string().max(30).optional().or(z.literal('')),
+    direccion: z.string().max(255).optional().or(z.literal('')),
+    colorAcento: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal inválido')
+      .optional()
+      .default('#C8A252'),
+    adminNombre: z.string().min(2).max(150),
+    adminEmail: emailSchema,
+    adminTelefono: z.string().min(6).max(20),
+    adminPassword: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+  })
+  .strict();
+
+export type CrearBarberiaSuperAdminInput = z.infer<typeof crearBarberiaSuperAdminSchema>;
+
+export const actualizarIdentidadBarberiaSchema = z
+  .object({
+    nombre: z.string().min(2).max(150).optional(),
+    logoUrl: z.string().max(500000).nullable().optional(),
+    colorAcento: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, 'Color hexadecimal inválido')
+      .optional(),
+    emailContacto: emailSchema.nullable().optional().or(z.literal('')),
+    telefono: z.string().max(30).nullable().optional(),
+    direccion: z.string().max(255).nullable().optional(),
+  })
+  .strict();
+
+export type ActualizarIdentidadBarberiaInput = z.infer<typeof actualizarIdentidadBarberiaSchema>;
+
+export const actualizarCredencialesCulqiSchema = z
+  .object({
+    culqiPublicKey: z.string().max(150).nullable().optional(),
+    culqiSecretKey: z.string().max(200).nullable().optional(),
+    culqiWebhookSecret: z.string().max(200).nullable().optional(),
+    culqiWebhookUsername: z.string().max(100).nullable().optional(),
+    culqiWebhookPassword: z.string().max(200).nullable().optional(),
+  })
+  .strict();
+
+export type ActualizarCredencialesCulqiInput = z.infer<typeof actualizarCredencialesCulqiSchema>;
+
+export const actualizarEstadoBarberiaSchema = z
+  .object({
+    activa: z.boolean(),
+  })
+  .strict();
+
+export type ActualizarEstadoBarberiaInput = z.infer<typeof actualizarEstadoBarberiaSchema>;
+
+export interface BarberiaPublicaDto {
+  id: string;
+  slug: string;
+  nombre: string;
+  logoUrl: string | null;
+  colorAcento: string;
+  telefono: string | null;
+  direccion: string | null;
+  emailContacto: string | null;
+  culqiPublicKey: string | null;
+  activa: boolean;
+}
+
+export interface BarberiaAdminDto extends BarberiaPublicaDto {
+  tieneCulqiSecretKey: boolean;
+  tieneCulqiWebhookSecret: boolean;
+  culqiWebhookUsername: string | null;
+  dominioCustom: string | null;
+  createdAt: string;
+}
+
+export interface BarberiaSuperAdminItemDto extends BarberiaAdminDto {
+  totalUsuarios: number;
+  totalBarberos: number;
+  totalReservas: number;
 }
 
 

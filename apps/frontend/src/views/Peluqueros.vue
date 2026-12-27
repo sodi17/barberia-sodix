@@ -75,21 +75,30 @@
       <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div class="flex items-center gap-2">
           <Scissors class="w-4 h-4 text-accent" />
-          <span class="font-display tracking-widest text-accent text-lg">BARBERÍA SODIX</span>
+          <span class="font-display tracking-widest text-accent text-lg uppercase">{{ nombreBarberia }}</span>
         </div>
-        <p>© 2026 Barbería Sodix. Todos los derechos reservados.</p>
+        <p>© 2026 {{ nombreBarberia }}. Todos los derechos reservados.</p>
       </div>
     </footer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Scissors } from 'lucide-vue-next';
 import DivisorPeine from '../components/DivisorPeine.vue';
 import AppHeader from '../components/AppHeader.vue';
 import PeluqueroCard, { type Peluquero } from '../components/PeluqueroCard.vue';
+import { useTenantStore } from '../stores/tenant';
+
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = null;
+}
+const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
 
 const peluqueros = ref<Peluquero[]>([]);
 const cargando = ref(true);

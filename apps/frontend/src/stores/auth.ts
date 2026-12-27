@@ -8,7 +8,7 @@ export interface UsuarioSesion {
   nombre: string;
   email: string;
   telefono: string | null;
-  rol: 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR';
+  rol: 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR' | 'SUPER_ADMIN';
 }
 
 export const useAuthStore = defineStore('auth', () => {

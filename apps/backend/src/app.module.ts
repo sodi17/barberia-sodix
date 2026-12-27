@@ -1,7 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import * as path from 'path';
+import { TenantMiddleware } from './common/tenant.middleware';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -18,6 +19,7 @@ import { PanelModule } from './panel/panel.module';
 import { ClientesModule } from './clientes/clientes.module';
 import { EmailModule } from './email/email.module';
 import { CajaModule } from './caja/caja.module';
+import { BarberiasModule } from './barberias/barberias.module';
 
 const envFile = process.env.ENV_FILE;
 
@@ -74,8 +76,13 @@ function getEnvFilePaths(): string[] {
     ClientesModule,
     EmailModule,
     CajaModule,
+    BarberiasModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(TenantMiddleware).forRoutes('*');
+  }
+}

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/database.module';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 export interface FilaReservaAdminListado {
@@ -184,6 +185,11 @@ export class AdminReservasRepository {
   }
 
   private aplicarFiltros(query: any, filtros: FiltrosListadoReservasAdmin) {
+    const barberiaId = getCurrentBarberiaId();
+    if (barberiaId) {
+      query = query.where('r.barberia_id', '=', barberiaId);
+    }
+
     if (filtros.busqueda && filtros.busqueda.trim()) {
       const q = `%${filtros.busqueda.trim()}%`;
       query = query.where(

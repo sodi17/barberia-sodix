@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 @Injectable()
@@ -11,23 +12,25 @@ export class ServiciosRepository {
   ) {}
 
   async obtenerServiciosActivos() {
-    return this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('servicios')
       .selectAll()
-      .where('activo', '=', true)
-      .orderBy('nombre', 'asc')
-      .execute();
+      .where('activo', '=', true);
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    return query.orderBy('nombre', 'asc').execute();
   }
 
   /**
    * Obtiene todos los servicios (activos e inactivos) para el panel de administración (T-057, F-30).
    */
   async obtenerTodosLosServicios() {
-    return this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('servicios')
-      .selectAll()
-      .orderBy('nombre', 'asc')
-      .execute();
+      .selectAll();
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    return query.orderBy('nombre', 'asc').execute();
   }
 
   /**
@@ -40,9 +43,11 @@ export class ServiciosRepository {
     precio: string;
     activo?: boolean;
   }) {
+    const barberiaId = getCurrentBarberiaId();
     return this.db
       .insertInto('servicios')
       .values({
+        ...(barberiaId ? { barberia_id: barberiaId } : {}),
         nombre: data.nombre,
         descripcion: data.descripcion ?? null,
         duracion_minutos: data.duracionMinutos,
@@ -57,11 +62,13 @@ export class ServiciosRepository {
    * Obtiene un servicio por su UUID (T-058, F-30).
    */
   async obtenerPorId(id: string) {
-    return this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('servicios')
       .selectAll()
-      .where('id', '=', id)
-      .executeTakeFirst();
+      .where('id', '=', id);
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    return query.executeTakeFirst();
   }
 
   /**

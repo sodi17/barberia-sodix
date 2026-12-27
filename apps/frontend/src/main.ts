@@ -6,20 +6,26 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 
-// Redirigir llamadas relativas /api/* hacia VITE_API_URL cuando el frontend corre separado (ej. AWS Amplify)
+// Redirigir llamadas relativas /api/* hacia VITE_API_URL y adjuntar tenant (x-barberia-slug)
 const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-if (apiBaseUrl) {
-  const originalFetch = window.fetch.bind(window);
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-    if (typeof input === 'string' && input.startsWith('/api')) {
-      return originalFetch(`${apiBaseUrl}${input}`, {
-        credentials: 'include',
-        ...init,
-      });
+const originalFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  if (typeof input === 'string' && input.startsWith('/api')) {
+    const match = window.location.pathname.match(/^\/b\/([a-z0-9-]+)/i);
+    const slug = (match?.[1] || 'sodix').toLowerCase();
+    const headers = new Headers(init?.headers || {});
+    if (!headers.has('x-barberia-slug')) {
+      headers.set('x-barberia-slug', slug);
     }
-    return originalFetch(input, init);
-  };
-}
+    const targetUrl = apiBaseUrl ? `${apiBaseUrl}${input}` : input;
+    return originalFetch(targetUrl, {
+      ...(apiBaseUrl ? { credentials: 'include' as RequestCredentials } : {}),
+      ...init,
+      headers,
+    });
+  }
+  return originalFetch(input, init);
+};
 
 const app = createApp(App);
 

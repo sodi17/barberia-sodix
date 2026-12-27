@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { DATABASE_CONNECTION } from '../database/kysely.provider';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type { Database } from '../database/schema';
 
 @Injectable()
@@ -11,7 +12,8 @@ export class PeluqueroRepository {
   ) {}
 
   async obtenerPeluquerosActivos() {
-    return this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios')
       .leftJoin(
         'perfiles_peluquero',
@@ -26,16 +28,17 @@ export class PeluqueroRepository {
         'perfiles_peluquero.foto_url',
       ])
       .where('usuarios.rol', '=', 'PELUQUERO')
-      .where('usuarios.activo', '=', true)
-      .orderBy('usuarios.nombre', 'asc')
-      .execute();
+      .where('usuarios.activo', '=', true);
+    if (barberiaId) query = query.where('usuarios.barberia_id', '=', barberiaId);
+    return query.orderBy('usuarios.nombre', 'asc').execute();
   }
 
   /**
    * Obtiene todos los peluqueros (activos e inactivos) para el panel de administración (T-059, F-31).
    */
   async obtenerTodosLosPeluqueros() {
-    return this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios')
       .leftJoin(
         'perfiles_peluquero',
@@ -54,9 +57,9 @@ export class PeluqueroRepository {
         'perfiles_peluquero.bio',
         'perfiles_peluquero.foto_url',
       ])
-      .where('usuarios.rol', '=', 'PELUQUERO')
-      .orderBy('usuarios.nombre', 'asc')
-      .execute();
+      .where('usuarios.rol', '=', 'PELUQUERO');
+    if (barberiaId) query = query.where('usuarios.barberia_id', '=', barberiaId);
+    return query.orderBy('usuarios.nombre', 'asc').execute();
   }
 
   /**
@@ -74,9 +77,11 @@ export class PeluqueroRepository {
   }) {
     return this.db.transaction().execute(async (trx) => {
       // 1. Crear usuario con rol PELUQUERO fijo
+      const barberiaId = getCurrentBarberiaId();
       const nuevoUsuario = await trx
         .insertInto('usuarios')
         .values({
+          ...(barberiaId ? { barberia_id: barberiaId } : {}),
           nombre: data.nombre.trim(),
           email: data.email.toLowerCase().trim(),
           telefono: data.telefono?.trim() || null,
@@ -295,7 +300,9 @@ export class PeluqueroRepository {
 
       // 2. Si hay nuevos bloques, insertarlos
       if (bloques.length > 0) {
+        const barberiaId = getCurrentBarberiaId();
         const nuevosBloques = bloques.map((b) => ({
+          ...(barberiaId ? { barberia_id: barberiaId } : {}),
           peluquero_id: peluqueroId,
           dia_semana: b.dia_semana,
           hora_inicio: b.hora_inicio,

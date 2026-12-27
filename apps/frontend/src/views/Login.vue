@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useForm, useField } from 'vee-validate';
 import { toTypedSchema } from '@vee-validate/zod';
 import { loginSchema, type LoginInput } from '@barberia-sodix/shared';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 import { AlertCircle, Loader2, Scissors } from 'lucide-vue-next';
 import BotonGoogle from '../components/BotonGoogle.vue';
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
+let tenantStore: any = null;
+try {
+  tenantStore = useTenantStore();
+} catch {
+  tenantStore = null;
+}
+const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
 
 const errorMessage = ref<string | null>(null);
 
@@ -62,7 +70,7 @@ defineExpose({
         <Scissors class="w-7 h-7" />
       </div>
       <h2 class="text-3xl font-bold tracking-tight text-[#1B1918]">
-        Barbería Sodix
+        {{ nombreBarberia }}
       </h2>
       <p class="mt-1 text-sm text-stone-600">
         Inicia sesión para gestionar tus citas

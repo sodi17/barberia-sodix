@@ -1,6 +1,6 @@
 import type { ColumnType, Generated } from 'kysely';
 
-export type RolUsuario = 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR';
+export type RolUsuario = 'CLIENTE' | 'PELUQUERO' | 'ADMINISTRADOR' | 'SUPER_ADMIN';
 export type EstadoReserva =
   'PENDIENTE_PAGO' | 'CONFIRMADA' | 'COMPLETADA' | 'CANCELADA' | 'NO_SHOW';
 export type MedioPago = 'TARJETA' | 'YAPE' | 'EFECTIVO';
@@ -9,8 +9,29 @@ export type TipoExcepcion = 'CIERRE' | 'HORARIO_ESPECIAL';
 export type TipoMovimientoCajaDb = 'INGRESO' | 'REEMBOLSO';
 export type OrigenMovimientoCajaDb = 'WEB' | 'LOCAL';
 
+export interface BarberiasTable {
+  id: Generated<string>;
+  slug: string;
+  nombre: string;
+  logo_url: string | null;
+  color_acento: Generated<string>;
+  telefono: string | null;
+  direccion: string | null;
+  email_contacto: string | null;
+  culqi_public_key: string | null;
+  culqi_secret_key_enc: string | null;
+  culqi_webhook_secret_enc: string | null;
+  culqi_webhook_username: string | null;
+  culqi_webhook_password_enc: string | null;
+  dominio_custom: string | null;
+  activa: Generated<boolean>;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
+  updated_at: ColumnType<Date, Date | string | undefined, never>;
+}
+
 export interface UsuariosTable {
   id: Generated<string>;
+  barberia_id?: string;
   nombre: string;
   email: string;
   telefono: string | null;
@@ -38,6 +59,7 @@ export interface PerfilesPeluqueroTable {
 
 export interface ServiciosTable {
   id: Generated<string>;
+  barberia_id?: string;
   nombre: string;
   descripcion: string | null;
   duracion_minutos: number;
@@ -49,6 +71,7 @@ export interface ServiciosTable {
 
 export interface HorariosLaboralesTable {
   id: Generated<string>;
+  barberia_id?: string;
   peluquero_id: string;
   dia_semana: number;
   hora_inicio: string;
@@ -57,6 +80,7 @@ export interface HorariosLaboralesTable {
 
 export interface ExcepcionesHorarioTable {
   id: Generated<string>;
+  barberia_id?: string;
   peluquero_id: string | null;
   fecha: ColumnType<Date, Date | string, Date | string>;
   tipo: TipoExcepcion;
@@ -67,6 +91,7 @@ export interface ExcepcionesHorarioTable {
 
 export interface ReservasTable {
   id: Generated<string>;
+  barberia_id?: string;
   cliente_id: string;
   peluquero_id: string;
   servicio_id: string;
@@ -84,6 +109,7 @@ export interface ReservasTable {
 
 export interface PagosTable {
   id: Generated<string>;
+  barberia_id?: string;
   reserva_id: string;
   monto_abono: string;
   saldo_pendiente: Generated<string>;
@@ -98,6 +124,7 @@ export interface PagosTable {
 }
 
 export interface ConfiguracionTable {
+  barberia_id?: string;
   clave: string;
   valor: string;
   updated_at: ColumnType<Date, Date | string | undefined, never>;
@@ -105,6 +132,7 @@ export interface ConfiguracionTable {
 
 export interface MovimientosCajaTable {
   id: Generated<string>;
+  barberia_id?: string;
   reserva_id: string;
   monto: string;
   medio_pago: MedioPago;
@@ -116,6 +144,7 @@ export interface MovimientosCajaTable {
 }
 
 export interface Database {
+  barberias: BarberiasTable;
   usuarios: UsuariosTable;
   cuentas_externas: CuentasExternasTable;
   perfiles_peluquero: PerfilesPeluqueroTable;
