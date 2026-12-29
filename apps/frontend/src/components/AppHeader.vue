@@ -83,7 +83,7 @@
             </div>
 
             <RouterLink
-              to="/perfil"
+              :to="tenantStore.tenantPath('/perfil')"
               @click="cerrarDropdown"
               class="flex items-center gap-2.5 px-4 py-2.5 text-ink-marketing hover:bg-border-marketing/40 hover:text-accent transition-colors"
             >
@@ -115,7 +115,7 @@
 
             <RouterLink
               v-else-if="usuarioActual?.rol === 'CLIENTE'"
-              to="/mis-reservas"
+              :to="tenantStore.tenantPath('/mis-reservas')"
               @click="cerrarDropdown"
               class="flex items-center gap-2.5 px-4 py-2.5 text-ink-marketing hover:bg-border-marketing/40 hover:text-accent transition-colors"
               data-testid="link-header-mis-reservas"
@@ -304,7 +304,7 @@
             Conectado como <span class="font-semibold text-ink-marketing">{{ usuarioActual?.email }}</span>
           </div>
           <RouterLink
-            to="/perfil"
+            :to="tenantStore.tenantPath('/perfil')"
             @click="cerrarTodo"
             class="flex items-center gap-2 py-2 text-ink-marketing hover:text-accent"
           >
@@ -333,7 +333,7 @@
           </RouterLink>
           <RouterLink
             v-else-if="usuarioActual?.rol === 'CLIENTE'"
-            to="/mis-reservas"
+            :to="tenantStore.tenantPath('/mis-reservas')"
             @click="cerrarTodo"
             class="flex items-center gap-2 py-2 text-ink-marketing hover:text-accent"
             data-testid="link-mobile-mis-reservas"

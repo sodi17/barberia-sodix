@@ -50,7 +50,7 @@ const onSubmit = handleSubmit(async (values) => {
     if (user.rol === 'PELUQUERO') {
       router.push('/panel/agenda');
     } else {
-      router.push('/');
+      router.push(tenantStore?.tenantPath ? tenantStore.tenantPath('/') : '/');
     }
   } catch (err: any) {
     errorMessage.value =

@@ -8,7 +8,7 @@
     <div class="grid grid-cols-5 h-16 max-w-lg mx-auto px-1 items-center">
       <!-- 1. Inicio -->
       <RouterLink
-        to="/"
+        :to="tenantStore.tenantPath('/')"
         class="flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-1 transition-colors text-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-lg"
         :class="esRutaActiva('/') ? 'text-accent font-semibold' : 'text-muted-marketing hover:text-ink-marketing'"
         data-testid="bottom-nav-inicio"
@@ -20,7 +20,7 @@
 
       <!-- 2. Servicios -->
       <RouterLink
-        to="/servicios"
+        :to="tenantStore.tenantPath('/servicios')"
         class="flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-1 transition-colors text-center group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded-lg"
         :class="esRutaActiva('/servicios') ? 'text-accent font-semibold' : 'text-muted-marketing hover:text-ink-marketing'"
         data-testid="bottom-nav-servicios"
@@ -32,7 +32,7 @@
 
       <!-- 3. Reservar (Botón Central Destacado) -->
       <RouterLink
-        to="/reservar"
+        :to="tenantStore.tenantPath('/reservar')"
         class="flex flex-col items-center justify-center -mt-4 group focus-visible:outline-none rounded-full"
         data-testid="bottom-nav-reservar"
         aria-label="Reservar Cita"
@@ -82,6 +82,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { useTenantStore } from '../stores/tenant';
 import {
   Home,
   Scissors,
@@ -92,6 +93,7 @@ import {
 
 const route = useRoute();
 const authStore = useAuthStore();
+const tenantStore = useTenantStore();
 
 // No mostrar BottomNav en rutas administrativas o del peluquero
 const debeMostrarse = computed(() => {
@@ -102,28 +104,37 @@ const debeMostrarse = computed(() => {
 });
 
 const esRutaActiva = (path: string) => {
-  if (path === '/') return route.path === '/';
-  return route.path.startsWith(path);
+  const tenantPath = tenantStore.tenantPath(path);
+  if (path === '/') return route.path === '/' || route.path === tenantPath;
+  return route.path.startsWith(path) || route.path.startsWith(tenantPath);
 };
 
 const esRutaPerfilActiva = computed(() => {
-  return route.path === '/perfil' || route.path === '/login' || route.path === '/registro';
+  return (
+    route.path === '/perfil' ||
+    route.path.endsWith('/perfil') ||
+    route.path === '/login' ||
+    route.path === '/registro'
+  );
 });
 
 const rutaMisReservas = computed(() => {
+  const destino = tenantStore.tenantPath('/mis-reservas');
   if (authStore.isAuthenticated) {
-    return '/mis-reservas';
+    return destino;
   }
-  return { path: '/login', query: { redirect: '/mis-reservas' } };
+  return { path: '/login', query: { redirect: destino } };
 });
 
 const rutaPerfil = computed(() => {
   if (authStore.isAuthenticated) {
-    if (authStore.user?.rol === 'ADMINISTRADOR') return '/admin/calendario';
+    if (authStore.user?.rol === 'ADMINISTRADOR' || authStore.user?.rol === 'SUPER_ADMIN') {
+      return '/admin/calendario';
+    }
     if (authStore.user?.rol === 'PELUQUERO') return '/panel/agenda';
-    return '/perfil';
+    return tenantStore.tenantPath('/perfil');
   }
-  return { path: '/login', query: { redirect: '/perfil' } };
+  return { path: '/login', query: { redirect: tenantStore.tenantPath('/perfil') } };
 });
 </script>
 

@@ -265,6 +265,7 @@ export class BarberiasService {
    * Resuelve la configuración SMTP y plantilla de correo/boleta propia de la barbería.
    */
   async obtenerConfigEmail(barberiaId?: string): Promise<{
+    slug?: string;
     fromName: string;
     replyTo?: string;
     plantillaEmail: string;
@@ -275,6 +276,7 @@ export class BarberiasService {
       ? await this.barberiasRepo.buscarPorId(barberiaId)
       : await this.barberiasRepo.buscarSodixDefault();
 
+    const slug = barberia?.slug || 'sodix';
     const fromName = barberia?.nombre || 'Barbería Sodix';
     const replyTo = barberia?.email_contacto || undefined;
     const plantillaEmail = barberia?.plantilla_email || 'default';
@@ -307,6 +309,7 @@ export class BarberiasService {
     }
 
     return {
+      slug,
       fromName,
       replyTo,
       plantillaEmail,
@@ -463,6 +466,8 @@ export class BarberiasService {
       medioPago: 'TARJETA',
       limiteCancelacionHoras: 2,
       frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+      barberiaNombre: emailConfig.fromName,
+      barberiaSlug: emailConfig.slug,
     });
 
     const resultado = await this.emailService.enviar(

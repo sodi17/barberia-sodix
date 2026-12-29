@@ -824,7 +824,7 @@
         <!-- Botones de Acción Finales -->
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
           <button
-            @click="router.push('/mis-reservas')"
+            @click="router.push(tenantPathSeguro('/mis-reservas'))"
             class="w-full sm:w-auto bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-8 py-3.5 rounded-xl text-sm transition-all duration-200 shadow-lg shadow-primary/20 flex items-center justify-center gap-2 cursor-pointer"
             data-testid="btn-ver-mis-reservas"
           >
@@ -906,7 +906,14 @@ const guestForm = ref({ nombre: '', telefono: '', email: '' });
 const procesandoInvitado = ref(false);
 const errorInvitado = ref<string | null>(null);
 const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-const googleAuthUrl = `${apiBaseUrl}/api/auth/google?state=${encodeURIComponent('/reservar')}`;
+function tenantPathSeguro(subpath: string): string {
+  try {
+    return useTenantStore().tenantPath(subpath);
+  } catch {
+    return subpath;
+  }
+}
+const googleAuthUrl = `${apiBaseUrl}/api/auth/google?state=${encodeURIComponent(tenantPathSeguro('/reservar'))}`;
 const nombreBarberia = (() => {
   try {
     return useTenantStore().nombre || 'Barbería Sodix';

@@ -16,7 +16,7 @@
         </div>
 
         <router-link
-          to="/reservar"
+          :to="tenantStore.tenantPath('/reservar')"
           class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-2.5 rounded-xl text-sm transition-all duration-200 shadow-md shadow-primary/20 shrink-0 cursor-pointer"
           data-testid="btn-nueva-reserva-header"
         >
@@ -190,7 +190,7 @@
               </p>
             </div>
             <router-link
-              to="/reservar"
+              :to="tenantStore.tenantPath('/reservar')"
               class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6 py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
             >
               <span>Reservar Ahora</span>
@@ -587,6 +587,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useReservaWizardStore } from '../stores/reservaWizard';
+import { useTenantStore } from '../stores/tenant';
 import AppHeader from '../components/AppHeader.vue';
 import ReservaEstadoBadge from '../components/ReservaEstadoBadge.vue';
 import ModalCancelarReserva from '../components/ModalCancelarReserva.vue';
@@ -632,6 +633,7 @@ export interface MisReservasData {
 
 const router = useRouter();
 const wizardStore = useReservaWizardStore();
+const tenantStore = useTenantStore();
 
 const tabActiva = ref<'proximas' | 'historial'>('proximas');
 const busqueda = ref('');
@@ -649,7 +651,7 @@ const repetirReserva = (servicioId?: string) => {
   if (servicioId) {
     router.push({ path: '/reservar', query: { servicioId } });
   } else {
-    router.push('/reservar');
+    router.push(tenantStore.tenantPath('/reservar'));
   }
 };
 

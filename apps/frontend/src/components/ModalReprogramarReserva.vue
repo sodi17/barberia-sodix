@@ -83,7 +83,10 @@ async function confirmarReprogramacion() {
 
     // Redirigir a la vista de reserva o detalle
     if (resultado.id) {
-      router.push(`/reservas/${resultado.id}`);
+      const prefix = router.currentRoute.value.path.startsWith('/b/')
+        ? `/b/${router.currentRoute.value.params.slug}`
+        : '';
+      router.push(`${prefix}/reservas/${resultado.id}`);
     }
   } catch (err: any) {
     errorMensaje.value = err.message || 'Error al reprogramar la cita';

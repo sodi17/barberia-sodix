@@ -397,6 +397,8 @@ export class PagosService {
         medioPago: detalle.pagoMedioPago,
         limiteCancelacionHoras,
         frontendUrl,
+        barberiaNombre: emailConfig?.fromName,
+        barberiaSlug: emailConfig?.slug,
       });
 
       const resultado = await this.emailService.enviar(

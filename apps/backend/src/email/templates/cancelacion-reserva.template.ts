@@ -14,6 +14,8 @@ export interface DatosCancelacionReservaEmail {
   esTardia?: boolean;
   motivo?: string;
   frontendUrl?: string;
+  barberiaNombre?: string;
+  barberiaSlug?: string;
 }
 
 export interface EmailGenerado {
@@ -78,7 +80,13 @@ export function generarEmailCancelacionReserva(
   const sinReembolso = montoReembolsadoNum <= 0.001;
 
   const baseUrl = datos.frontendUrl || 'http://localhost:5173';
-  const urlReservar = `${baseUrl.replace(/\/$/, '')}/reservar`;
+  const barberiaNombre = datos.barberiaNombre?.trim() || 'Barbería Sodix';
+  const barberiaNombreMayus = barberiaNombre.toUpperCase();
+  const slugPath =
+    datos.barberiaSlug && datos.barberiaSlug !== 'sodix'
+      ? `/b/${datos.barberiaSlug}`
+      : '';
+  const urlReservar = `${baseUrl.replace(/\/$/, '')}${slugPath}/reservar`;
   const codigoReservaCorto = datos.reservaId.slice(0, 8).toUpperCase();
 
   let asunto = '';
@@ -87,7 +95,7 @@ export function generarEmailCancelacionReserva(
   let textoFinanciero = '';
 
   if (tieneReembolsoTotal) {
-    asunto = `Confirmación de Cancelación y Reembolso — Barbería Sodix [#${codigoReservaCorto}]`;
+    asunto = `Confirmación de Cancelación y Reembolso — ${barberiaNombre} [#${codigoReservaCorto}]`;
     badgeHtml = `
       <div style="display: inline-block; background-color: #ecfdf5; border: 1px solid #10b981; color: #065f46; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; margin-bottom: 16px; text-transform: uppercase;">
         ✓ Cancelada — Reembolso Total Procesado
@@ -126,7 +134,7 @@ DETALLE DE LA DEVOLUCIÓN:
 ✓ REEMBOLSO TOTAL: La devolución fue enviada a tu medio de pago original (acreditación habitual en 24 a 72 hrs hábiles según tu banco/Yape).
     `.trim();
   } else if (tieneReembolsoParcial) {
-    asunto = `Cancelación de Reserva y Reembolso Parcial — Barbería Sodix [#${codigoReservaCorto}]`;
+    asunto = `Cancelación de Reserva y Reembolso Parcial — ${barberiaNombre} [#${codigoReservaCorto}]`;
     badgeHtml = `
       <div style="display: inline-block; background-color: #fffbeb; border: 1px solid #f59e0b; color: #92400e; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; margin-bottom: 16px; text-transform: uppercase;">
         ⚠️ Cancelada — Reembolso Parcial por Penalización Tardía
@@ -166,7 +174,7 @@ DETALLE DE LA DEVOLUCIÓN:
     `.trim();
   } else {
     // Sin reembolso (Retención 100% o sin pago previo)
-    asunto = `Cancelación de Reserva — Barbería Sodix [#${codigoReservaCorto}]`;
+    asunto = `Cancelación de Reserva — ${barberiaNombre} [#${codigoReservaCorto}]`;
     badgeHtml = `
       <div style="display: inline-block; background-color: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; margin-bottom: 16px; text-transform: uppercase;">
         ✕ Reserva Cancelada ${montoAbonadoNum > 0 ? '(Sin Reembolso)' : ''}
@@ -235,7 +243,7 @@ ESTADO FINANCIERO:
           <!-- Header Branding -->
           <tr>
             <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px 24px; text-align: center; border-bottom: 3px solid #d97706;">
-              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #f59e0b; letter-spacing: 1.5px;">BARBERÍA SODIX</h1>
+              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #f59e0b; letter-spacing: 1.5px;">${barberiaNombreMayus}</h1>
               <p style="margin: 6px 0 0; color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Corte & Estilo Tradicional</p>
             </td>
           </tr>
@@ -249,7 +257,7 @@ ESTADO FINANCIERO:
 
               <h2 style="margin: 0 0 12px 0; color: #0f172a; font-size: 20px; font-weight: 700;">¡Hola, ${datos.clienteNombre}!</h2>
               <p style="margin: 0 0 20px 0; color: #475569; font-size: 15px; line-height: 1.5;">
-                Te confirmamos que tu cita en <strong>Barbería Sodix</strong> ha sido cancelada. A continuación encontrarás el resumen de la cita y el estado de tu cuenta:
+                Te confirmamos que tu cita en <strong>${barberiaNombre}</strong> ha sido cancelada. A continuación encontrarás el resumen de la cita y el estado de tu cuenta:
               </p>
 
               <!-- Tarjeta Resumen de la Cita Cancelada -->
@@ -294,7 +302,7 @@ ESTADO FINANCIERO:
               <!-- Aviso por Emergencias o Consultas -->
               <div style="border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 20px;">
                 <p style="margin: 0; font-size: 13px; color: #64748b; line-height: 1.5;">
-                  ¿Tuviste un imprevisto mayor o emergencia comprobable? Puedes comunicarte directamente con la administración de Barbería Sodix para atender tu situación.
+                  ¿Tuviste un imprevisto mayor o emergencia comprobable? Puedes comunicarte directamente con la administración de ${barberiaNombre} para atender tu situación.
                 </p>
               </div>
 
@@ -304,9 +312,9 @@ ESTADO FINANCIERO:
           <!-- Footer -->
           <tr>
             <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 24px; text-align: center;">
-              <p style="margin: 0; font-size: 13px; font-weight: 600; color: #0f172a;">Barbería Sodix</p>
+              <p style="margin: 0; font-size: 13px; font-weight: 600; color: #0f172a;">${barberiaNombre}</p>
               <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Este es un correo automático generado por el sistema. Por favor no respondas a este mensaje.</p>
-              <p style="margin: 8px 0 0; font-size: 11px; color: #cbd5e1;">© ${new Date().getFullYear()} Barbería Sodix. Todos los derechos reservados.</p>
+              <p style="margin: 8px 0 0; font-size: 11px; color: #cbd5e1;">© ${new Date().getFullYear()} ${barberiaNombre}. Todos los derechos reservados.</p>
             </td>
           </tr>
 
@@ -322,7 +330,7 @@ ESTADO FINANCIERO:
   const contenido = `
 ¡Hola, ${datos.clienteNombre}!
 
-Te confirmamos que tu cita en Barbería Sodix ha sido cancelada.
+Te confirmamos que tu cita en ${barberiaNombre} ha sido cancelada.
 
 DATOS DE LA CITA CANCELADA:
 - Servicio: ${datos.servicioNombre} (${datos.servicioDuracionMinutos} min)
@@ -339,7 +347,7 @@ ${urlReservar}
 Si tuviste una emergencia médica o causa de fuerza mayor, contáctate directamente con la administración de la barbería.
 
 Atentamente,
-Barbería Sodix
+${barberiaNombre}
   `.trim();
 
   return {

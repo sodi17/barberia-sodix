@@ -41,6 +41,7 @@
 import { useRouter } from 'vue-router';
 import { User } from 'lucide-vue-next';
 import { useReservaWizardStore } from '../stores/reservaWizard';
+import { useTenantStore } from '../stores/tenant';
 
 export interface Peluquero {
   id: string;
@@ -56,6 +57,7 @@ const props = defineProps<{
 
 const router = useRouter();
 const wizardStore = useReservaWizardStore();
+const tenantStore = useTenantStore();
 
 function irAReservarConPeluquero() {
   wizardStore.seleccionarPeluquero({
@@ -64,6 +66,6 @@ function irAReservarConPeluquero() {
     especialidad: props.peluquero.especialidad || undefined,
     fotoUrl: props.peluquero.foto_url || undefined,
   });
-  router.push('/reservar');
+  router.push(tenantStore.tenantPath('/reservar'));
 }
 </script>

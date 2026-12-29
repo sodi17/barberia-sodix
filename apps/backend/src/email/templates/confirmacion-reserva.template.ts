@@ -13,6 +13,8 @@ export interface DatosConfirmacionReservaEmail {
   medioPago?: string;
   limiteCancelacionHoras?: number;
   frontendUrl?: string;
+  barberiaNombre?: string;
+  barberiaSlug?: string;
 }
 
 export interface EmailGenerado {
@@ -76,11 +78,17 @@ export function generarEmailConfirmacionReserva(
   const esPagoTotal = saldoPendienteNum <= 0.001;
   const limiteHoras = datos.limiteCancelacionHoras ?? 2;
   const baseUrl = datos.frontendUrl || 'http://localhost:5173';
-  const urlMisReservas = `${baseUrl.replace(/\/$/, '')}/mis-reservas`;
+  const barberiaNombre = datos.barberiaNombre?.trim() || 'Barbería Sodix';
+  const barberiaNombreMayus = barberiaNombre.toUpperCase();
+  const slugPath =
+    datos.barberiaSlug && datos.barberiaSlug !== 'sodix'
+      ? `/b/${datos.barberiaSlug}`
+      : '';
+  const urlMisReservas = `${baseUrl.replace(/\/$/, '')}${slugPath}/mis-reservas`;
   const medioPagoStr = datos.medioPago ? ` (${datos.medioPago.toUpperCase()})` : '';
 
   const codigoReservaCorto = datos.reservaId.slice(0, 8).toUpperCase();
-  const asunto = `¡Tu cita en Barbería Sodix está confirmada! [#${codigoReservaCorto}]`;
+  const asunto = `¡Tu cita en ${barberiaNombre} está confirmada! [#${codigoReservaCorto}]`;
 
   // 1. Sección de pago dinámica para el HTML
   let seccionPagoHtml = '';
@@ -147,7 +155,7 @@ export function generarEmailConfirmacionReserva(
           <!-- Header Branding -->
           <tr>
             <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px 24px; text-align: center; border-bottom: 3px solid #d97706;">
-              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #f59e0b; letter-spacing: 1.5px;">BARBERÍA SODIX</h1>
+              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #f59e0b; letter-spacing: 1.5px;">${barberiaNombreMayus}</h1>
               <p style="margin: 6px 0 0; color: #94a3b8; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Corte & Estilo Tradicional</p>
             </td>
           </tr>
@@ -223,9 +231,9 @@ export function generarEmailConfirmacionReserva(
           <!-- Footer -->
           <tr>
             <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 24px; text-align: center;">
-              <p style="margin: 0; font-size: 13px; font-weight: 600; color: #0f172a;">Barbería Sodix</p>
+              <p style="margin: 0; font-size: 13px; font-weight: 600; color: #0f172a;">${barberiaNombre}</p>
               <p style="margin: 4px 0 0; font-size: 12px; color: #94a3b8;">Este es un correo automático generado por el sistema. Por favor no respondas a este mensaje.</p>
-              <p style="margin: 8px 0 0; font-size: 11px; color: #cbd5e1;">© ${new Date().getFullYear()} Barbería Sodix. Todos los derechos reservados.</p>
+              <p style="margin: 8px 0 0; font-size: 11px; color: #cbd5e1;">© ${new Date().getFullYear()} ${barberiaNombre}. Todos los derechos reservados.</p>
             </td>
           </tr>
 
@@ -260,7 +268,7 @@ DETALLE DEL PAGO:
   const contenido = `
 ¡Hola, ${datos.clienteNombre}!
 
-Tu reserva en Barbería Sodix ha sido confirmada con éxito.
+Tu reserva en ${barberiaNombre} ha sido confirmada con éxito.
 
 DETALLES DE TU CITA:
 - Servicio: ${datos.servicioNombre} (${datos.servicioDuracionMinutos} min)
@@ -277,7 +285,7 @@ INFORMACIÓN IMPORTANTE:
 - Cancelaciones y reprogramaciones disponibles hasta ${limiteHoras} horas antes de tu turno.
 
 ¡Te esperamos!
-Barbería Sodix
+${barberiaNombre}
   `.trim();
 
   return {

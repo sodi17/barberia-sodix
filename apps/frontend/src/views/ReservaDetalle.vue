@@ -7,7 +7,7 @@
       <!-- Botón Volver -->
       <div class="mb-6">
         <router-link
-          to="/mis-reservas"
+          :to="tenantStore.tenantPath('/mis-reservas')"
           class="inline-flex items-center gap-2 text-sm font-semibold text-muted-marketing hover:text-accent transition-colors cursor-pointer"
           data-testid="btn-volver-mis-reservas"
         >
@@ -49,7 +49,7 @@
           </p>
         </div>
         <router-link
-          to="/mis-reservas"
+          :to="tenantStore.tenantPath('/mis-reservas')"
           class="inline-block bg-surface-marketing hover:bg-surface-marketing/80 text-ink-marketing border border-border-marketing px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
         >
           Volver a Mis Reservas
@@ -425,7 +425,7 @@
           <!-- Botones de Navegación -->
           <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-border-marketing/60">
             <router-link
-              to="/mis-reservas"
+              :to="tenantStore.tenantPath('/mis-reservas')"
               class="w-full sm:w-auto bg-surface-marketing hover:bg-surface-marketing/80 text-ink-marketing border border-border-marketing px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors text-center cursor-pointer"
               data-testid="btn-volver-mis-reservas"
             >
@@ -478,6 +478,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useReservaWizardStore } from '../stores/reservaWizard';
+import { useTenantStore } from '../stores/tenant';
 import AppHeader from '../components/AppHeader.vue';
 import ReservaEstadoBadge from '../components/ReservaEstadoBadge.vue';
 import ModalCancelarReserva from '../components/ModalCancelarReserva.vue';
@@ -522,6 +523,7 @@ export interface ReservaDetalle {
 const route = useRoute();
 const router = useRouter();
 const wizardStore = useReservaWizardStore();
+const tenantStore = useTenantStore();
 const cargando = ref(true);
 const error = ref(false);
 const errorMensaje = ref('No pudimos cargar la reserva');
@@ -546,7 +548,7 @@ const volverAReservar = (servicioId?: string) => {
   if (servicioId) {
     router.push({ path: '/reservar', query: { servicioId } });
   } else {
-    router.push('/reservar');
+    router.push(tenantStore.tenantPath('/reservar'));
   }
 };
 

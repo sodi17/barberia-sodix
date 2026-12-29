@@ -75,4 +75,19 @@ describe('T-076: cancelacion-reserva.template Tests', () => {
     expect(res.contenidoHtml).toContain('Abono no reembolsable');
     expect(res.contenidoHtml).toContain('comunicarte directamente con la administración');
   });
+
+  it('usa nombre y slug dinámicos para cancelación de otra barbería SaaS', () => {
+    const res = generarEmailCancelacionReserva({
+      ...baseDatos,
+      barberiaNombre: 'Barbería Reyes',
+      barberiaSlug: 'barberia-reyes',
+    });
+
+    expect(res.asunto).toContain('Barbería Reyes');
+    expect(res.asunto).not.toContain('Sodix');
+    expect(res.contenidoHtml).toContain('BARBERÍA REYES');
+    expect(res.contenidoHtml).not.toContain('BARBERÍA SODIX');
+    expect(res.contenido).toContain('https://barberiasodix.com/b/barberia-reyes/reservar');
+    expect(res.contenidoHtml).toContain('https://barberiasodix.com/b/barberia-reyes/reservar');
+  });
 });

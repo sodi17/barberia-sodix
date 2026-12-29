@@ -61,7 +61,7 @@ const onSubmit = handleSubmit(async (values) => {
       return;
     }
 
-    router.push('/');
+    router.push(tenantStore?.tenantPath ? tenantStore.tenantPath('/') : '/');
   } catch (err: any) {
     if (err?.code === 'EMAIL_ALREADY_EXISTS') {
       errorMessage.value = 'El correo electrónico ingresado ya está registrado.';

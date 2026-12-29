@@ -78,4 +78,19 @@ describe('T-075: confirmacion-reserva.template Tests', () => {
     expect(res.contenido).toContain('Monto Abonado Online (TARJETA): S/ 15.00');
     expect(res.contenido).toContain('Saldo Restante en Local: S/ 20.00');
   });
+
+  it('usa nombre y slug dinámicos para otra barbería SaaS', () => {
+    const res = generarEmailConfirmacionReserva({
+      ...baseDatos,
+      barberiaNombre: 'Barbería Reyes',
+      barberiaSlug: 'barberia-reyes',
+    });
+
+    expect(res.asunto).toContain('Barbería Reyes');
+    expect(res.asunto).not.toContain('Sodix');
+    expect(res.contenidoHtml).toContain('BARBERÍA REYES');
+    expect(res.contenidoHtml).not.toContain('BARBERÍA SODIX');
+    expect(res.contenido).toContain('https://barberiasodix.com/b/barberia-reyes/mis-reservas');
+    expect(res.contenidoHtml).toContain('https://barberiasodix.com/b/barberia-reyes/mis-reservas');
+  });
 });

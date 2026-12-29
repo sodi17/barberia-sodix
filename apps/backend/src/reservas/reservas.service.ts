@@ -7,6 +7,7 @@ import {
   ConflictException,
   ForbiddenException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import type { Selectable, Insertable } from 'kysely';
 import type { ReservasTable } from '../database/schema';
@@ -19,7 +20,9 @@ import {
 } from '../payments/payment-gateway.interface';
 import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { EmailService } from '../email/email.service';
-import { generarEmailCancelacionReserva } from '../email/templates/cancelacion-reserva.template';
+import { resolverPlantillaEmail } from '../email/templates/template-registry';
+import { BarberiasService } from '../barberias/barberias.service';
+import { getCurrentBarberiaId } from '../common/tenant-context';
 import type {
   CrearReservaDto,
   ReprogramarReservaDto,
@@ -123,6 +126,8 @@ export class ReservasService {
     @Inject(forwardRef(() => PAYMENT_GATEWAY))
     private readonly paymentGateway: IPaymentGateway,
     private readonly emailService: EmailService,
+    @Optional()
+    private readonly barberiasService?: BarberiasService,
   ) {}
 
   /**
@@ -878,11 +883,17 @@ export class ReservasService {
       }
 
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      const barberiaIdEmail = getCurrentBarberiaId();
+      const emailConfig = this.barberiasService
+        ? await this.barberiasService.obtenerConfigEmail(barberiaIdEmail).catch(() => null)
+        : null;
+
       const montoAbonado = info.montoAbonado ?? (detalle.pagoMontoAbono ? Number(detalle.pagoMontoAbono) : 0);
       const montoReembolsado = info.montoReembolsado ?? (detalle.pagoMontoReembolsado ? Number(detalle.pagoMontoReembolsado) : 0);
       const montoRetenido = info.montoRetenido ?? (detalle.pagoMontoRetenido ? Number(detalle.pagoMontoRetenido) : 0);
 
-      const emailGenerado = generarEmailCancelacionReserva({
+      const plantilla = resolverPlantillaEmail(emailConfig?.plantillaEmail);
+      const emailGenerado = plantilla.cancelacion({
         clienteNombre: detalle.clienteNombre || 'Estimado(a) Cliente',
         clienteEmail: detalle.clienteEmail,
         reservaId: detalle.id,
@@ -897,6 +908,8 @@ export class ReservasService {
         montoRetenido,
         esTardia: info.esTardia,
         frontendUrl,
+        barberiaNombre: emailConfig?.fromName,
+        barberiaSlug: emailConfig?.slug,
       });
 
       const res = await this.emailService.enviar(
@@ -904,6 +917,14 @@ export class ReservasService {
         emailGenerado.asunto,
         emailGenerado.contenido,
         emailGenerado.contenidoHtml,
+        emailConfig
+          ? {
+              fromName: emailConfig.fromName,
+              replyTo: emailConfig.replyTo,
+              smtpOverride: emailConfig.smtpOverride,
+              brevoOverride: emailConfig.brevoOverride,
+            }
+          : undefined,
       );
 
       if (res.success) {

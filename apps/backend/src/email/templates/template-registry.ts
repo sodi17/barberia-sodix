@@ -26,9 +26,10 @@ function generarConfirmacionCompacta(datos: DatosConfirmacionReservaEmail): Emai
   const abonado = Number(datos.montoAbonado).toFixed(2);
   const saldo = Number(datos.saldoPendiente).toFixed(2);
 
-  const asunto = `Comprobante de reserva #${datos.reservaId.slice(0, 8).toUpperCase()}`;
+  const barberiaNombre = datos.barberiaNombre?.trim() || 'Barbería Sodix';
+  const asunto = `Comprobante de reserva #${datos.reservaId.slice(0, 8).toUpperCase()} — ${barberiaNombre}`;
   const contenido = [
-    `Hola ${datos.clienteNombre}, tu cita está confirmada.`,
+    `Hola ${datos.clienteNombre}, tu cita en ${barberiaNombre} está confirmada.`,
     `Servicio: ${datos.servicioNombre}`,
     `Barbero: ${datos.peluqueroNombre}`,
     `Fecha y hora: ${fecha}`,
@@ -37,7 +38,7 @@ function generarConfirmacionCompacta(datos: DatosConfirmacionReservaEmail): Emai
 
   const contenidoHtml = `
     <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px;">
-      <h2 style="margin: 0 0 8px; color: #111827;">Reserva Confirmada</h2>
+      <h2 style="margin: 0 0 8px; color: #111827;">${barberiaNombre}</h2>
       <p style="margin: 0 0 16px; color: #4b5563;">Hola <strong>${datos.clienteNombre}</strong>, tu boleta resumen:</p>
       <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
         <tr><td style="padding: 6px 0; color: #6b7280;">Servicio</td><td style="text-align: right;"><strong>${datos.servicioNombre}</strong></td></tr>

@@ -5,6 +5,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ConfiguracionModule } from '../configuracion/configuracion.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { EmailModule } from '../email/email.module';
+import { BarberiasModule } from '../barberias/barberias.module';
 import { ReservasController } from './reservas.controller';
 import { ReservasRepository } from './reservas.repository';
 import { ReservasService } from './reservas.service';
@@ -23,6 +24,7 @@ import { AdminReservasRepository } from './admin-reservas.repository';
     ConfiguracionModule,
     forwardRef(() => PaymentsModule),
     EmailModule,
+    forwardRef(() => BarberiasModule),
   ],
   controllers: [
     ReservasController,
