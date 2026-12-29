@@ -65,6 +65,16 @@ export class UsuariosRepository {
     return query.executeTakeFirst();
   }
 
+  async buscarPorEmailGlobal(email: string, trx?: Transaction<Database>) {
+    const executor = trx || this.db;
+    return executor
+      .selectFrom('usuarios')
+      .selectAll()
+      .where('email', '=', email)
+      .orderBy('created_at', 'asc')
+      .executeTakeFirst();
+  }
+
   async buscarPorTelefono(telefono: string, trx?: Transaction<Database>) {
     const executor = trx || this.db;
     const barberiaId = getCurrentBarberiaId();

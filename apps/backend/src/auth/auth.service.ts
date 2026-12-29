@@ -68,7 +68,10 @@ export class AuthService {
   }
 
   async login(dto: LoginInput, res: Response) {
-    const usuario = await this.usuariosRepository.buscarPorEmail(dto.email);
+    let usuario = await this.usuariosRepository.buscarPorEmail(dto.email);
+    if (!usuario && typeof this.usuariosRepository.buscarPorEmailGlobal === 'function') {
+      usuario = await this.usuariosRepository.buscarPorEmailGlobal(dto.email);
+    }
 
     if (!usuario) {
       throw new UnauthorizedException({

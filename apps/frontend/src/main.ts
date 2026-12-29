@@ -11,8 +11,10 @@ const apiBaseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const originalFetch = window.fetch.bind(window);
 window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
   if (typeof input === 'string' && input.startsWith('/api')) {
-    const match = window.location.pathname.match(/^\/b\/([a-z0-9-]+)/i);
-    const slug = (match?.[1] || 'sodix').toLowerCase();
+    const pathMatch = window.location.pathname.match(/^\/b\/([a-z0-9-]+)/i);
+    const redirectParam = new URLSearchParams(window.location.search).get('redirect') || '';
+    const redirectMatch = redirectParam.match(/^\/b\/([a-z0-9-]+)/i);
+    const slug = (pathMatch?.[1] || redirectMatch?.[1] || 'sodix').toLowerCase();
     const headers = new Headers(init?.headers || {});
     if (!headers.has('x-barberia-slug')) {
       headers.set('x-barberia-slug', slug);
