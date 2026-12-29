@@ -137,12 +137,15 @@ export class AdminReservasRepository {
    * Reasigna el peluquero de una reserva existente (F-34, T-067).
    */
   async reasignarPeluquero(reservaId: string, peluqueroId: string) {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .updateTable('reservas')
       .set({ peluquero_id: peluqueroId })
-      .where('id', '=', reservaId)
-      .returningAll()
-      .executeTakeFirst();
+      .where('id', '=', reservaId);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    return await query.returningAll().executeTakeFirst();
   }
 
   /**
@@ -151,7 +154,8 @@ export class AdminReservasRepository {
   async obtenerDetalleReserva(
     reservaId: string,
   ): Promise<FilaReservaAdminListado | undefined> {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas as r')
       .innerJoin('usuarios as cli', 'cli.id', 'r.cliente_id')
       .innerJoin('usuarios as pel', 'pel.id', 'r.peluquero_id')
@@ -180,8 +184,11 @@ export class AdminReservasRepository {
         'p.medio_pago as pagoMedioPago',
         'p.estado as pagoEstado',
       ])
-      .where('r.id', '=', reservaId)
-      .executeTakeFirst();
+      .where('r.id', '=', reservaId);
+    if (barberiaId) {
+      query = query.where('r.barberia_id', '=', barberiaId);
+    }
+    return await query.executeTakeFirst();
   }
 
   private aplicarFiltros(query: any, filtros: FiltrosListadoReservasAdmin) {

@@ -65,9 +65,9 @@
     >
       <!-- Cabecera de la Barra Lateral -->
       <div class="h-20 px-6 flex items-center justify-between border-b border-border-marketing/80">
-        <RouterLink to="/" class="flex items-center gap-2 group" @click="cerrarDrawer">
+        <RouterLink :to="rutaSitioWeb" class="flex items-center gap-2 group" @click="cerrarDrawer">
           <Scissors class="w-6 h-6 text-accent transition-transform group-hover:rotate-45" />
-          <span class="font-display text-2xl tracking-widest text-accent font-bold">SODIX</span>
+          <span class="font-display text-2xl tracking-widest text-accent font-bold">{{ nombreMarca }}</span>
           <span class="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-accent/20 text-accent border border-accent/30">
             PANEL
           </span>
@@ -116,12 +116,55 @@
           />
           <span>{{ enlace.titulo }}</span>
         </RouterLink>
+
+        <!-- Grupo desplegable: Configuración -->
+        <div class="pt-1">
+          <button
+            type="button"
+            @click="configAbierta = !configAbierta"
+            class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all group min-h-[44px] cursor-pointer"
+            :class="algunaConfigActiva
+              ? 'bg-white/5 text-ink-marketing font-bold'
+              : 'text-muted-marketing hover:text-ink-marketing hover:bg-white/5'"
+            data-testid="nav-group-configuracion"
+          >
+            <span class="flex items-center gap-3">
+              <Settings class="w-4 h-4 shrink-0 text-accent group-hover:text-accent-hover" />
+              <span>Configuración</span>
+            </span>
+            <ChevronDown
+              class="w-4 h-4 shrink-0 transition-transform duration-200"
+              :class="configAbierta ? 'rotate-180 text-accent' : 'text-muted-marketing'"
+            />
+          </button>
+
+          <div v-show="configAbierta" class="mt-1 ml-3 pl-3 border-l border-border-marketing/60 space-y-1">
+            <RouterLink
+              v-for="sub in enlacesConfiguracion"
+              :key="sub.path"
+              :to="sub.path"
+              @click="cerrarDrawer"
+              class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all group min-h-[40px]"
+              :class="esRutaActiva(sub.path)
+                ? 'bg-accent text-bg-marketing shadow-sm shadow-accent/20 font-bold'
+                : 'text-muted-marketing hover:text-ink-marketing hover:bg-white/5'"
+              :data-testid="`nav-link-${sub.id}`"
+            >
+              <component
+                :is="sub.icono"
+                class="w-3.5 h-3.5 shrink-0 transition-colors"
+                :class="esRutaActiva(sub.path) ? 'text-bg-marketing' : 'text-accent group-hover:text-accent-hover'"
+              />
+              <span>{{ sub.titulo }}</span>
+            </RouterLink>
+          </div>
+        </div>
       </nav>
 
       <!-- Pie de Sidebar: Ir a la Web Pública y Cerrar Sesión -->
       <div class="p-3 border-t border-border-marketing/80 space-y-1 bg-bg-marketing/30">
         <RouterLink
-          to="/"
+          :to="rutaSitioWeb"
           class="flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs text-muted-marketing hover:text-ink-marketing hover:bg-white/5 transition-colors min-h-[44px]"
           @click="cerrarDrawer"
         >
@@ -169,6 +212,7 @@ import {
   Wallet,
   Store,
   Building2,
+  ChevronDown,
 } from 'lucide-vue-next';
 
 let route: any;
@@ -200,6 +244,9 @@ try {
 }
 
 const nombreMarca = computed(() => tenantStore?.nombreCorto || 'SODIX');
+const rutaSitioWeb = computed(() =>
+  tenantStore?.tenantPath ? tenantStore.tenantPath('/') : '/',
+);
 
 const drawerAbierto = ref(false);
 
@@ -214,8 +261,33 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
 };
 
+async function sincronizarBarberiaAdmin() {
+  if (!authStore?.user || typeof fetch !== 'function') return;
+  const userBarberiaId = authStore.user.barberiaId;
+  if (userBarberiaId && tenantStore?.barberia?.id === userBarberiaId) return;
+  try {
+    const res = await fetch('/api/admin/barberia');
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.id && tenantStore) {
+        tenantStore.barberia = data;
+        tenantStore.ultimoSlugCargado = data.slug;
+        if (typeof document !== 'undefined') {
+          if (data.colorAcento) {
+            document.documentElement.style.setProperty('--color-accent', data.colorAcento);
+          }
+          document.title = data.nombre;
+        }
+      }
+    }
+  } catch {
+    // Silencioso si se renderiza en pruebas sin backend
+  }
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
+  void sincronizarBarberiaAdmin();
 });
 
 onUnmounted(() => {
@@ -246,9 +318,6 @@ const enlacesAdmin = computed(() => {
     { id: 'clientes', path: '/admin/clientes', titulo: 'Clientes', icono: Users },
     { id: 'caja', path: '/admin/caja', titulo: 'Caja Diaria', icono: Wallet },
     { id: 'reportes', path: '/admin/reportes', titulo: 'Reportes y Métricas', icono: BarChart3 },
-    { id: 'excepciones', path: '/admin/excepciones', titulo: 'Feriados y Cierres', icono: CalendarOff },
-    { id: 'barberia', path: '/admin/barberia', titulo: 'Mi Barbería y Pagos', icono: Store },
-    { id: 'configuracion', path: '/admin/configuracion', titulo: 'Configuración', icono: Settings },
   ];
   if (authStore.user?.rol === 'SUPER_ADMIN') {
     items.unshift({ id: 'superadmin', path: '/superadmin', titulo: 'Panel SaaS', icono: Building2 });
@@ -256,10 +325,21 @@ const enlacesAdmin = computed(() => {
   return items;
 });
 
+const enlacesConfiguracion = [
+  { id: 'barberia', path: '/admin/barberia', titulo: 'Mi Barbería y Pagos', icono: Store },
+  { id: 'configuracion', path: '/admin/configuracion', titulo: 'Reglas y Comisiones', icono: Settings },
+  { id: 'excepciones', path: '/admin/excepciones', titulo: 'Feriados y Cierres', icono: CalendarOff },
+];
+
 const esRutaActiva = (path: string) => {
   const currentPath = route?.path || '';
   return currentPath === path || currentPath.startsWith(`${path}/`);
 };
+
+const algunaConfigActiva = computed(() =>
+  enlacesConfiguracion.some((sub) => esRutaActiva(sub.path)),
+);
+const configAbierta = ref(algunaConfigActiva.value);
 
 const cerrarSesion = async () => {
   cerrarDrawer();

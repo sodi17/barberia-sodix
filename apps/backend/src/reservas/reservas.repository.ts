@@ -65,11 +65,13 @@ export class ReservasRepository {
    * Lee ventana_reserva_temporal_minutos de la tabla configuracion (default 10).
    */
   async obtenerVentanaReservaTemporalMinutos(): Promise<number> {
-    const config = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('configuracion')
       .select('valor')
-      .where('clave', '=', 'ventana_reserva_temporal_minutos')
-      .executeTakeFirst();
+      .where('clave', '=', 'ventana_reserva_temporal_minutos');
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    const config = await query.executeTakeFirst();
 
     return Number(config?.valor ?? 10);
   }
@@ -78,11 +80,13 @@ export class ReservasRepository {
    * Lee limite_cancelacion_horas de la tabla configuracion (default 2 horas, RN-05).
    */
   async obtenerLimiteCancelacionHoras(): Promise<number> {
-    const config = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('configuracion')
       .select('valor')
-      .where('clave', '=', 'limite_cancelacion_horas')
-      .executeTakeFirst();
+      .where('clave', '=', 'limite_cancelacion_horas');
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    const config = await query.executeTakeFirst();
 
     return Number(config?.valor ?? 2);
   }
@@ -91,11 +95,13 @@ export class ReservasRepository {
    * Lee max_reprogramaciones_por_reserva de la tabla configuracion (default 1).
    */
   async obtenerMaxReprogramaciones(): Promise<number> {
-    const config = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('configuracion')
       .select('valor')
-      .where('clave', '=', 'max_reprogramaciones_por_reserva')
-      .executeTakeFirst();
+      .where('clave', '=', 'max_reprogramaciones_por_reserva');
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+    const config = await query.executeTakeFirst();
 
     return Number(config?.valor ?? 1);
   }
@@ -112,10 +118,14 @@ export class ReservasRepository {
   }): Promise<Selectable<ReservasTable>[]> {
     const { peluqueroId, clienteId, inicio, fin } = params;
 
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas')
       .selectAll()
-      .where('estado', '=', 'PENDIENTE_PAGO')
+      .where('estado', '=', 'PENDIENTE_PAGO');
+    if (barberiaId) query = query.where('barberia_id', '=', barberiaId);
+
+    return await query
       .where((eb) =>
         eb.or([
           eb('peluquero_id', '=', peluqueroId),

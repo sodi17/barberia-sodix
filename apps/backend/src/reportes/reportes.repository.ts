@@ -40,7 +40,8 @@ export class ReportesRepository {
       formatoPeriodoSql = sql<string>`TO_CHAR(fecha_hora_inicio AT TIME ZONE 'UTC', 'YYYY-MM')`;
     }
 
-    const resultados = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas')
       .select([
         formatoPeriodoSql.as('periodo'),
@@ -52,7 +53,11 @@ export class ReportesRepository {
       ])
       .where('fecha_hora_inicio', '>=', desde)
       .where('fecha_hora_inicio', '<=', hasta)
-      .where('estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'CANCELADA', 'NO_SHOW'])
+      .where('estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'CANCELADA', 'NO_SHOW']);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    const resultados = await query
       .groupBy(sql`1`)
       .orderBy(sql`1`, 'asc')
       .execute();
@@ -76,7 +81,8 @@ export class ReportesRepository {
     hasta: Date,
     limite: number = 10,
   ): Promise<FilaServicioMasSolicitado[]> {
-    const resultados = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas as r')
       .leftJoin('servicios as s', 's.id', 'r.servicio_id')
       .select([
@@ -88,7 +94,11 @@ export class ReportesRepository {
       ])
       .where('r.fecha_hora_inicio', '>=', desde)
       .where('r.fecha_hora_inicio', '<=', hasta)
-      .where('r.estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'NO_SHOW'])
+      .where('r.estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'NO_SHOW']);
+    if (barberiaId) {
+      query = query.where('r.barberia_id', '=', barberiaId);
+    }
+    const resultados = await query
       .groupBy(['r.servicio_id', 's.nombre'])
       .orderBy(sql`COUNT(r.id)`, 'desc')
       .orderBy(sql`COALESCE(SUM(r.precio_snapshot::numeric), 0)`, 'desc')
@@ -108,13 +118,17 @@ export class ReportesRepository {
    * Cuenta el total global de reservas consolidadas en el rango (para cálculo de porcentajes).
    */
   async contarTotalReservasConsolidadas(desde: Date, hasta: Date): Promise<number> {
-    const res = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas')
       .select(sql<number>`COUNT(*)::int`.as('total'))
       .where('fecha_hora_inicio', '>=', desde)
       .where('fecha_hora_inicio', '<=', hasta)
-      .where('estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'NO_SHOW'])
-      .executeTakeFirst();
+      .where('estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'NO_SHOW']);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    const res = await query.executeTakeFirst();
 
     return Number(res?.total || 0);
   }
@@ -123,7 +137,8 @@ export class ReportesRepository {
    * Obtiene el desglose de estados para el cálculo de la tasa de No-Show (F-37, T-071).
    */
   async obtenerMetricasNoShow(desde: Date, hasta: Date) {
-    const res = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('reservas')
       .select([
         sql<number>`COUNT(CASE WHEN estado = 'NO_SHOW' THEN 1 END)::int`.as('no_show'),
@@ -131,8 +146,11 @@ export class ReportesRepository {
         sql<number>`COUNT(CASE WHEN estado = 'CONFIRMADA' THEN 1 END)::int`.as('confirmadas'),
       ])
       .where('fecha_hora_inicio', '>=', desde)
-      .where('fecha_hora_inicio', '<=', hasta)
-      .executeTakeFirst();
+      .where('fecha_hora_inicio', '<=', hasta);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    const res = await query.executeTakeFirst();
 
     const noShow = Number((res as any)?.no_show || 0);
     const completadas = Number(res?.completadas || 0);
@@ -173,6 +191,7 @@ export class ReportesRepository {
    * Solo cuenta estados que reservaron tiempo en agenda ('CONFIRMADA', 'COMPLETADA', 'NO_SHOW').
    */
   async obtenerMinutosOcupadosPorPeluquero(desde: Date, hasta: Date, peluqueroId?: string) {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('reservas')
       .select([
@@ -183,6 +202,10 @@ export class ReportesRepository {
       .where('fecha_hora_inicio', '>=', desde)
       .where('fecha_hora_inicio', '<=', hasta)
       .where('estado', 'in', ['CONFIRMADA', 'COMPLETADA', 'NO_SHOW']);
+
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
 
     if (peluqueroId) {
       query = query.where('peluquero_id', '=', peluqueroId);
@@ -218,11 +241,16 @@ export class ReportesRepository {
    * Obtiene las excepciones de horario en el rango de fechas (globales y específicas).
    */
   async obtenerExcepcionesRango(desdeDateStr: string, hastaDateStr: string, peluqueroIds: string[]) {
+    const barberiaId = getCurrentBarberiaId();
     let query = this.db
       .selectFrom('excepciones_horario')
       .selectAll()
       .where('fecha', '>=', desdeDateStr as any)
       .where('fecha', '<=', hastaDateStr as any);
+
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
 
     if (peluqueroIds.length > 0) {
       query = query.where((eb) =>

@@ -133,15 +133,19 @@ export class AdminClientesRepository {
    * Obtiene el resumen global de métricas de clientes (total, activos, inactivos).
    */
   async obtenerResumenGlobal(): Promise<{ total: number; activos: number; inactivos: number }> {
-    const res = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios')
       .select([
         sql<number>`count(id)::int`.as('total'),
         sql<number>`count(case when activo = true then 1 end)::int`.as('activos'),
         sql<number>`count(case when activo = false then 1 end)::int`.as('inactivos'),
       ])
-      .where('rol', '=', 'CLIENTE')
-      .executeTakeFirst();
+      .where('rol', '=', 'CLIENTE');
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    const res = await query.executeTakeFirst();
 
     return {
       total: Number(res?.total || 0),
@@ -154,7 +158,8 @@ export class AdminClientesRepository {
    * Busca un cliente por su ID validando que pertenezca al rol 'CLIENTE'.
    */
   async buscarClientePorId(id: string): Promise<FilaClienteAdmin | null> {
-    const fila = await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('usuarios as u')
       .leftJoin('reservas as r', 'r.cliente_id', 'u.id')
       .select([
@@ -168,7 +173,11 @@ export class AdminClientesRepository {
         sql<number>`count(r.id)::int`.as('totalReservas'),
       ])
       .where('u.id', '=', id)
-      .where('u.rol', '=', 'CLIENTE')
+      .where('u.rol', '=', 'CLIENTE');
+    if (barberiaId) {
+      query = query.where('u.barberia_id', '=', barberiaId);
+    }
+    const fila = await query
       .groupBy([
         'u.id',
         'u.nombre',
@@ -187,14 +196,18 @@ export class AdminClientesRepository {
    * Actualiza el estado activo de un cliente (baja lógica o reactivación).
    */
   async cambiarEstadoActivo(id: string, activo: boolean): Promise<FilaClienteAdmin | null> {
-    await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .updateTable('usuarios')
       .set({
         activo,
       })
       .where('id', '=', id)
-      .where('rol', '=', 'CLIENTE')
-      .execute();
+      .where('rol', '=', 'CLIENTE');
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    await query.execute();
 
     return await this.buscarClientePorId(id);
   }

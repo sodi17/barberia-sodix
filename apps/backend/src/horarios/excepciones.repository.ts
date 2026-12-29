@@ -92,7 +92,8 @@ export class ExcepcionesRepository {
    * Obtiene una excepción por su UUID (T-062, F-33).
    */
   async obtenerPorId(id: string) {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .selectFrom('excepciones_horario')
       .leftJoin('usuarios', 'usuarios.id', 'excepciones_horario.peluquero_id')
       .select([
@@ -106,18 +107,24 @@ export class ExcepcionesRepository {
         'usuarios.nombre as peluquero_nombre',
         'usuarios.email as peluquero_email',
       ])
-      .where('excepciones_horario.id', '=', id)
-      .executeTakeFirst();
+      .where('excepciones_horario.id', '=', id);
+    if (barberiaId) {
+      query = query.where('excepciones_horario.barberia_id', '=', barberiaId);
+    }
+    return await query.executeTakeFirst();
   }
 
   /**
    * Elimina una excepción por su UUID (T-062, F-33).
    */
   async eliminar(id: string) {
-    return await this.db
+    const barberiaId = getCurrentBarberiaId();
+    let query = this.db
       .deleteFrom('excepciones_horario')
-      .where('id', '=', id)
-      .returningAll()
-      .executeTakeFirst();
+      .where('id', '=', id);
+    if (barberiaId) {
+      query = query.where('barberia_id', '=', barberiaId);
+    }
+    return await query.returningAll().executeTakeFirst();
   }
 }
