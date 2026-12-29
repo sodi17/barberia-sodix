@@ -32,6 +32,9 @@ export class SmtpGateway implements IEmailGateway {
       port,
       secure,
       auth: user && pass ? { user, pass } : undefined,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
     });
   }
 
@@ -66,6 +69,9 @@ export class SmtpGateway implements IEmailGateway {
               user: options.smtpOverride.user,
               pass: options.smtpOverride.pass,
             },
+            connectionTimeout: 10000,
+            greetingTimeout: 10000,
+            socketTimeout: 15000,
           })
         : this.transporter;
 
