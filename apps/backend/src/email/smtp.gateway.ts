@@ -35,7 +35,8 @@ export class SmtpGateway implements IEmailGateway {
       connectionTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 15000,
-    });
+      family: 4,
+    } as nodemailer.TransportOptions);
   }
 
   // Permite reemplazar el transporter para pruebas unitarias
@@ -72,7 +73,8 @@ export class SmtpGateway implements IEmailGateway {
             connectionTimeout: 10000,
             greetingTimeout: 10000,
             socketTimeout: 15000,
-          })
+            family: 4,
+          } as nodemailer.TransportOptions)
         : this.transporter;
 
       const info = await activeTransporter.sendMail({
