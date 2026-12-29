@@ -170,7 +170,19 @@
             {{ msgCulqi }}
           </div>
 
-          <div class="flex justify-end">
+          <div v-if="msgValidacionCulqi" class="p-3 rounded-xl text-xs font-semibold" :class="errValidacionCulqi ? 'bg-rose-500/10 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'">
+            {{ msgValidacionCulqi }}
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2.5">
+            <button
+              type="button"
+              @click="validarCulqi"
+              :disabled="validandoCulqi"
+              class="px-4 py-2.5 rounded-xl bg-bg-marketing border border-border-marketing text-ink-marketing font-bold text-xs hover:bg-white/5 disabled:opacity-50 cursor-pointer"
+            >
+              {{ validandoCulqi ? 'Validando...' : 'Validar llaves de Culqi' }}
+            </button>
             <button
               type="submit"
               :disabled="guardandoCulqi"
@@ -178,6 +190,132 @@
             >
               {{ guardandoCulqi ? 'Guardando...' : 'Guardar Credenciales Culqi' }}
             </button>
+          </div>
+        </form>
+
+        <!-- Correo de Notificaciones (SMTP propio) y Formato de Boleta -->
+        <form @submit.prevent="guardarSmtp" class="bg-surface-marketing border border-border-marketing rounded-2xl p-6 space-y-5">
+          <div class="border-b border-border-marketing/60 pb-3">
+            <h2 class="text-base font-bold text-ink-marketing">Correo de Notificaciones (SMTP propio)</h2>
+            <p class="text-xs text-muted-marketing mt-1">
+              Configura tu propio correo para que las confirmaciones y boletas salgan desde tu cuenta. La contraseña SMTP se guarda cifrada (AES-256-GCM).
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">Servidor SMTP (Host)</label>
+              <input
+                v-model="formSmtp.smtpHost"
+                type="text"
+                placeholder="smtp.gmail.com"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">Puerto SMTP</label>
+              <input
+                v-model.number="formSmtp.smtpPort"
+                type="number"
+                min="1"
+                max="65535"
+                placeholder="465"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">Correo remitente (SMTP User)</label>
+              <input
+                v-model="formSmtp.smtpUser"
+                type="email"
+                placeholder="ventas@tubarberia.com"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">
+                Contraseña SMTP / Clave de aplicación
+                <span v-if="barberia.tieneSmtpPass" class="text-emerald-400 font-normal ml-1">(configurada)</span>
+              </label>
+              <input
+                v-model="formSmtp.smtpPass"
+                type="password"
+                placeholder="Dejar vacío para mantener la actual"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">Nombre y correo visible (From)</label>
+              <input
+                v-model="formSmtp.emailFrom"
+                type="text"
+                placeholder="Barbería Reyes <ventas@tubarberia.com>"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs text-ink-marketing focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold text-ink-marketing block">Formato de boleta / correo</label>
+              <select
+                v-model="formSmtp.plantillaEmail"
+                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs text-ink-marketing focus:outline-none focus:border-accent"
+              >
+                <option value="default">Clásico completo (por defecto)</option>
+                <option value="compacto">Compacto minimalista</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-ink-marketing cursor-pointer">
+            <input type="checkbox" v-model="formSmtp.smtpSecure" class="rounded accent-accent" />
+            <span>Usar conexión segura SSL (activar para puerto 465, desactivar para 587)</span>
+          </label>
+
+          <div v-if="msgSmtp" class="p-3 rounded-xl text-xs font-semibold" :class="errSmtp ? 'bg-rose-500/10 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'">
+            {{ msgSmtp }}
+          </div>
+
+          <div class="flex justify-end">
+            <button
+              type="submit"
+              :disabled="guardandoSmtp"
+              class="px-5 py-2.5 rounded-xl bg-accent text-bg-marketing font-bold text-xs hover:bg-accent/90 disabled:opacity-50 cursor-pointer"
+            >
+              {{ guardandoSmtp ? 'Guardando...' : 'Guardar Configuración de Correo' }}
+            </button>
+          </div>
+
+          <!-- Venta de prueba para validar boleta y SMTP -->
+          <div class="pt-4 border-t border-border-marketing/60 space-y-3">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-ink-marketing">Probar correo y formato de boleta</h3>
+              <p class="text-[11px] text-muted-marketing mt-0.5">
+                Envía una venta de prueba ficticia (S/ 35.00) usando el SMTP y la plantilla guardados. No registra ningún cobro ni reserva real.
+              </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                v-model="emailPruebaDestino"
+                type="email"
+                placeholder="Correo donde recibir la prueba (opcional)"
+                class="flex-1 rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2 text-xs text-ink-marketing focus:outline-none focus:border-accent"
+              />
+              <button
+                type="button"
+                @click="enviarVentaPrueba"
+                :disabled="enviandoPrueba"
+                class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-bold text-xs disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {{ enviandoPrueba ? 'Enviando prueba...' : 'Enviar venta de prueba' }}
+              </button>
+            </div>
+            <div v-if="msgPruebaEmail" class="p-3 rounded-xl text-xs font-semibold" :class="errPruebaEmail ? 'bg-rose-500/10 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'">
+              {{ msgPruebaEmail }}
+            </div>
           </div>
         </form>
       </template>
@@ -217,6 +355,28 @@ const guardandoCulqi = ref(false);
 const msgCulqi = ref('');
 const errCulqi = ref(false);
 
+const validandoCulqi = ref(false);
+const msgValidacionCulqi = ref('');
+const errValidacionCulqi = ref(false);
+
+const emailPruebaDestino = ref('');
+const enviandoPrueba = ref(false);
+const msgPruebaEmail = ref('');
+const errPruebaEmail = ref(false);
+
+const formSmtp = ref({
+  smtpHost: '',
+  smtpPort: 465,
+  smtpSecure: true,
+  smtpUser: '',
+  smtpPass: '',
+  emailFrom: '',
+  plantillaEmail: 'default',
+});
+const guardandoSmtp = ref(false);
+const msgSmtp = ref('');
+const errSmtp = ref(false);
+
 async function cargarBarberia() {
   cargando.value = true;
   try {
@@ -233,6 +393,12 @@ async function cargarBarberia() {
       };
       formCulqi.value.culqiPublicKey = data.culqiPublicKey || '';
       formCulqi.value.culqiWebhookUsername = data.culqiWebhookUsername || '';
+      formSmtp.value.smtpHost = data.smtpHost || '';
+      formSmtp.value.smtpPort = data.smtpPort || 465;
+      formSmtp.value.smtpSecure = data.smtpSecure ?? true;
+      formSmtp.value.smtpUser = data.smtpUser || '';
+      formSmtp.value.emailFrom = data.emailFrom || '';
+      formSmtp.value.plantillaEmail = data.plantillaEmail || 'default';
     }
   } finally {
     cargando.value = false;
@@ -289,6 +455,85 @@ async function guardarCulqi() {
     msgCulqi.value = err?.message || 'Error al guardar credenciales.';
   } finally {
     guardandoCulqi.value = false;
+  }
+}
+
+async function guardarSmtp() {
+  guardandoSmtp.value = true;
+  msgSmtp.value = '';
+  errSmtp.value = false;
+  try {
+    const payload: Record<string, any> = {
+      smtpHost: formSmtp.value.smtpHost.trim() || null,
+      smtpPort: formSmtp.value.smtpPort || null,
+      smtpSecure: formSmtp.value.smtpSecure,
+      smtpUser: formSmtp.value.smtpUser.trim() || null,
+      emailFrom: formSmtp.value.emailFrom.trim() || null,
+      plantillaEmail: formSmtp.value.plantillaEmail || 'default',
+    };
+    if (formSmtp.value.smtpPass.trim()) {
+      payload.smtpPass = formSmtp.value.smtpPass.trim();
+    }
+
+    const res = await fetch('/api/admin/barberia/smtp', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message || 'Error al guardar configuración de correo.');
+    barberia.value = data;
+    formSmtp.value.smtpPass = '';
+    msgSmtp.value = 'Configuración de correo y boleta guardada correctamente.';
+  } catch (err: any) {
+    errSmtp.value = true;
+    msgSmtp.value = err?.message || 'Error al guardar configuración de correo.';
+  } finally {
+    guardandoSmtp.value = false;
+  }
+}
+
+async function validarCulqi() {
+  validandoCulqi.value = true;
+  msgValidacionCulqi.value = '';
+  errValidacionCulqi.value = false;
+  try {
+    const res = await fetch('/api/admin/barberia/culqi/validar', {
+      method: 'POST',
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message || 'Error al validar llaves de Culqi.');
+    errValidacionCulqi.value = !data?.valido;
+    msgValidacionCulqi.value = data?.mensaje || 'Validación completada.';
+  } catch (err: any) {
+    errValidacionCulqi.value = true;
+    msgValidacionCulqi.value = err?.message || 'No se pudo validar las llaves de Culqi.';
+  } finally {
+    validandoCulqi.value = false;
+  }
+}
+
+async function enviarVentaPrueba() {
+  enviandoPrueba.value = true;
+  msgPruebaEmail.value = '';
+  errPruebaEmail.value = false;
+  try {
+    const res = await fetch('/api/admin/barberia/smtp/probar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        emailDestino: emailPruebaDestino.value.trim() || undefined,
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error?.message || 'Error al enviar venta de prueba.');
+    errPruebaEmail.value = !data?.ok;
+    msgPruebaEmail.value = data?.mensaje || 'Proceso completado.';
+  } catch (err: any) {
+    errPruebaEmail.value = true;
+    msgPruebaEmail.value = err?.message || 'No se pudo enviar el correo de prueba.';
+  } finally {
+    enviandoPrueba.value = false;
   }
 }
 

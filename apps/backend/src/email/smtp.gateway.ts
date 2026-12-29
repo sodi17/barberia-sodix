@@ -48,14 +48,28 @@ export class SmtpGateway implements IEmailGateway {
 
       this.logger.log(`Enviando email a ${destinatarioStr} - Asunto: "${options.asunto}"`);
 
-      let fromHeader = this.defaultFrom;
-      if (options.fromName) {
+      let fromHeader = options.smtpOverride?.from || this.defaultFrom;
+      if (options.fromName && !options.smtpOverride?.from) {
         const matchEmail = this.defaultFrom.match(/<([^>]+)>/);
         const emailAddr = matchEmail ? matchEmail[1] : this.defaultFrom;
         fromHeader = `"${options.fromName}" <${emailAddr}>`;
+      } else if (options.fromName && options.smtpOverride?.from && !options.smtpOverride.from.includes('<')) {
+        fromHeader = `"${options.fromName}" <${options.smtpOverride.from}>`;
       }
 
-      const info = await this.transporter.sendMail({
+      const activeTransporter = options.smtpOverride
+        ? nodemailer.createTransport({
+            host: options.smtpOverride.host,
+            port: options.smtpOverride.port,
+            secure: options.smtpOverride.secure,
+            auth: {
+              user: options.smtpOverride.user,
+              pass: options.smtpOverride.pass,
+            },
+          })
+        : this.transporter;
+
+      const info = await activeTransporter.sendMail({
         from: fromHeader,
         replyTo: options.replyTo || undefined,
         to: destinatarioStr,

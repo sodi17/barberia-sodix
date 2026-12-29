@@ -79,6 +79,29 @@ export class BarberiasRepository {
       .executeTakeFirst();
   }
 
+  async actualizarCredencialesSmtp(
+    id: string,
+    datos: {
+      smtp_host?: string | null;
+      smtp_port?: number | null;
+      smtp_secure?: boolean | null;
+      smtp_user?: string | null;
+      smtp_pass_enc?: string | null;
+      email_from?: string | null;
+      plantilla_email?: string;
+    },
+  ): Promise<Selectable<BarberiasTable> | undefined> {
+    if (Object.keys(datos).length === 0) {
+      return await this.buscarPorId(id);
+    }
+    return await this.db
+      .updateTable('barberias')
+      .set(datos)
+      .where('id', '=', id)
+      .returningAll()
+      .executeTakeFirst();
+  }
+
   async actualizarEstado(
     id: string,
     activa: boolean,

@@ -1,3 +1,12 @@
+export interface SmtpOverrideConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from?: string;
+}
+
 export interface SendEmailOptions {
   destinatario: string | string[];
   asunto: string;
@@ -5,6 +14,7 @@ export interface SendEmailOptions {
   contenidoHtml?: string;
   fromName?: string;
   replyTo?: string;
+  smtpOverride?: SmtpOverrideConfig;
 }
 
 export interface EmailResult {

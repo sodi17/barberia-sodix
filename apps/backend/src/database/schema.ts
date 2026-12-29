@@ -23,6 +23,13 @@ export interface BarberiasTable {
   culqi_webhook_secret_enc: string | null;
   culqi_webhook_username: string | null;
   culqi_webhook_password_enc: string | null;
+  smtp_host: string | null;
+  smtp_port: number | null;
+  smtp_secure: boolean | null;
+  smtp_user: string | null;
+  smtp_pass_enc: string | null;
+  email_from: string | null;
+  plantilla_email: Generated<string>;
   dominio_custom: string | null;
   activa: Generated<boolean>;
   created_at: ColumnType<Date, Date | string | undefined, never>;

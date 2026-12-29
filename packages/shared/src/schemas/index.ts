@@ -1299,6 +1299,20 @@ export const actualizarCredencialesCulqiSchema = z
 
 export type ActualizarCredencialesCulqiInput = z.infer<typeof actualizarCredencialesCulqiSchema>;
 
+export const actualizarCredencialesSmtpSchema = z
+  .object({
+    smtpHost: z.string().max(255).nullable().optional(),
+    smtpPort: z.coerce.number().int().min(1).max(65535).nullable().optional(),
+    smtpSecure: z.boolean().nullable().optional(),
+    smtpUser: z.string().max(255).nullable().optional(),
+    smtpPass: z.string().max(255).nullable().optional(),
+    emailFrom: z.string().max(255).nullable().optional(),
+    plantillaEmail: z.string().min(1).max(50).optional(),
+  })
+  .strict();
+
+export type ActualizarCredencialesSmtpInput = z.infer<typeof actualizarCredencialesSmtpSchema>;
+
 export const actualizarEstadoBarberiaSchema = z
   .object({
     activa: z.boolean(),
@@ -1324,6 +1338,13 @@ export interface BarberiaAdminDto extends BarberiaPublicaDto {
   tieneCulqiSecretKey: boolean;
   tieneCulqiWebhookSecret: boolean;
   culqiWebhookUsername: string | null;
+  smtpHost: string | null;
+  smtpPort: number | null;
+  smtpSecure: boolean | null;
+  smtpUser: string | null;
+  tieneSmtpPass: boolean;
+  emailFrom: string | null;
+  plantillaEmail: string;
   dominioCustom: string | null;
   createdAt: string;
 }

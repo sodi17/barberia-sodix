@@ -112,4 +112,51 @@ describe('BarberiasService (SaaS Multi-tenant)', () => {
     expect(res.slug).toBe('barberia-reyes');
     expect(res.tieneCulqiSecretKey).toBe(true);
   });
+
+  it('detecta cuando se mezclan llaves test y live de Culqi sin llamar a la API', async () => {
+    repoMock.buscarPorId.mockResolvedValue({
+      ...barberiaEjemplo,
+      culqi_public_key: 'pk_test_123',
+      culqi_secret_key_enc: encryptSecret('sk_live_456'),
+    });
+
+    const res = await service.validarCredencialesCulqi('barb-1');
+    expect(res.valido).toBe(false);
+    expect(res.mensaje).toContain('Mezclaste');
+  });
+
+  it('valida llaves de Culqi correctamente cuando Culqi responde 200 OK', async () => {
+    repoMock.buscarPorId.mockResolvedValue(barberiaEjemplo);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
+
+    const res = await service.validarCredencialesCulqi('barb-1');
+    expect(res.valido).toBe(true);
+    expect(res.modo).toBe('PRODUCCION');
+  });
+
+  it('envía una venta de prueba por correo sin tocar reservas ni pagos', async () => {
+    const emailMock = {
+      enviar: vi.fn().mockResolvedValue({ success: true, messageId: 'msg-1' }),
+    };
+    const svcConEmail = new BarberiasService(
+      repoMock as unknown as BarberiasRepository,
+      passwordMock as unknown as PasswordService,
+      emailMock as any,
+    );
+    repoMock.buscarPorId.mockResolvedValue({
+      ...barberiaEjemplo,
+      plantilla_email: 'compacto',
+    });
+
+    const res = await svcConEmail.enviarVentaPruebaEmail('barb-1', 'dueno@reyes.com');
+    expect(res.ok).toBe(true);
+    expect(res.plantilla).toBe('compacto');
+    expect(emailMock.enviar).toHaveBeenCalledWith(
+      'dueno@reyes.com',
+      expect.stringContaining('[PRUEBA]'),
+      expect.stringContaining('VENTA DE PRUEBA'),
+      expect.stringContaining('tu boleta resumen:'),
+      expect.objectContaining({ fromName: 'Barbería Reyes' }),
+    );
+  });
 });

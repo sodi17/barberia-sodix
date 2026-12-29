@@ -13,7 +13,7 @@ import { ConfiguracionService } from '../configuracion/configuracion.service';
 import { EmailService } from '../email/email.service';
 import { BarberiasService } from '../barberias/barberias.service';
 import { getCurrentBarberiaId } from '../common/tenant-context';
-import { generarEmailConfirmacionReserva } from '../email/templates/confirmacion-reserva.template';
+import { resolverPlantillaEmail } from '../email/templates/template-registry';
 import { PAYMENT_GATEWAY, type IPaymentGateway } from './payment-gateway.interface';
 import type { Selectable } from 'kysely';
 import type { PagosTable, MedioPago } from '../database/schema';
@@ -376,8 +376,13 @@ export class PagosService {
 
       const limiteCancelacionHoras = await this.reservasRepo.obtenerLimiteCancelacionHoras();
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      const barberiaIdEmail = getCurrentBarberiaId();
+      const emailConfig = this.barberiasService
+        ? await this.barberiasService.obtenerConfigEmail(barberiaIdEmail).catch(() => null)
+        : null;
 
-      const emailGenerado = generarEmailConfirmacionReserva({
+      const plantilla = resolverPlantillaEmail(emailConfig?.plantillaEmail);
+      const emailGenerado = plantilla.confirmacion({
         clienteNombre: detalle.clienteNombre || 'Estimado(a) Cliente',
         clienteEmail: emailDestinatario,
         reservaId: detalle.id,
@@ -394,20 +399,16 @@ export class PagosService {
         frontendUrl,
       });
 
-      const barberiaIdEmail = getCurrentBarberiaId();
-      const barberiaMeta = this.barberiasService
-        ? await this.barberiasService.obtenerAdmin(barberiaIdEmail).catch(() => null)
-        : null;
-
       const resultado = await this.emailService.enviar(
         emailDestinatario,
         emailGenerado.asunto,
         emailGenerado.contenido,
         emailGenerado.contenidoHtml,
-        barberiaMeta
+        emailConfig
           ? {
-              fromName: barberiaMeta.nombre,
-              replyTo: barberiaMeta.emailContacto || undefined,
+              fromName: emailConfig.fromName,
+              replyTo: emailConfig.replyTo,
+              smtpOverride: emailConfig.smtpOverride,
             }
           : undefined,
       );

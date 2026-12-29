@@ -1,5 +1,5 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { EMAIL_GATEWAY, type IEmailGateway, type EmailResult } from './email.interface';
+import { EMAIL_GATEWAY, type IEmailGateway, type EmailResult, type SmtpOverrideConfig } from './email.interface';
 
 @Injectable()
 export class EmailService {
@@ -22,7 +22,7 @@ export class EmailService {
     asunto: string,
     contenido: string,
     contenidoHtml?: string,
-    meta?: { fromName?: string; replyTo?: string },
+    meta?: { fromName?: string; replyTo?: string; smtpOverride?: SmtpOverrideConfig },
   ): Promise<EmailResult> {
     this.logger.debug(`EmailService.enviar solicitado para: ${destinatario}`);
 
@@ -33,6 +33,7 @@ export class EmailService {
       contenidoHtml,
       ...(meta?.fromName ? { fromName: meta.fromName } : {}),
       ...(meta?.replyTo ? { replyTo: meta.replyTo } : {}),
+      ...(meta?.smtpOverride ? { smtpOverride: meta.smtpOverride } : {}),
     });
   }
 }
