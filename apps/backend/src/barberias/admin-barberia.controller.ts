@@ -6,7 +6,6 @@ import {
   Post,
   Put,
   UseGuards,
-  UsePipes,
 } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -38,27 +37,27 @@ export class AdminBarberiaController {
   }
 
   @Patch()
-  @UsePipes(new ZodValidationPipe(actualizarIdentidadBarberiaSchema))
   async actualizarIdentidad(
-    @Body() dto: ActualizarIdentidadBarberiaInput,
+    @Body(new ZodValidationPipe(actualizarIdentidadBarberiaSchema))
+    dto: ActualizarIdentidadBarberiaInput,
     @CurrentUser('barberiaId') barberiaId?: string,
   ): Promise<BarberiaAdminDto> {
     return await this.barberiasService.actualizarIdentidad(barberiaId, dto);
   }
 
   @Put('culqi')
-  @UsePipes(new ZodValidationPipe(actualizarCredencialesCulqiSchema))
   async actualizarCredencialesCulqi(
-    @Body() dto: ActualizarCredencialesCulqiInput,
+    @Body(new ZodValidationPipe(actualizarCredencialesCulqiSchema))
+    dto: ActualizarCredencialesCulqiInput,
     @CurrentUser('barberiaId') barberiaId?: string,
   ): Promise<BarberiaAdminDto> {
     return await this.barberiasService.actualizarCredencialesCulqi(barberiaId, dto);
   }
 
   @Put('smtp')
-  @UsePipes(new ZodValidationPipe(actualizarCredencialesSmtpSchema))
   async actualizarCredencialesSmtp(
-    @Body() dto: ActualizarCredencialesSmtpInput,
+    @Body(new ZodValidationPipe(actualizarCredencialesSmtpSchema))
+    dto: ActualizarCredencialesSmtpInput,
     @CurrentUser('barberiaId') barberiaId?: string,
   ): Promise<BarberiaAdminDto> {
     return await this.barberiasService.actualizarCredencialesSmtp(barberiaId, dto);
