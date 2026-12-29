@@ -88,6 +88,37 @@ describe('BrevoGateway', () => {
     });
   });
 
+  it('prioriza brevoOverride por barbería cuando está presente', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ messageId: '<brevo-tenant-1>' }),
+    });
+    global.fetch = mockFetch as unknown as typeof fetch;
+
+    const gateway = new BrevoGateway(crearConfig({}));
+
+    const result = await gateway.enviar({
+      destinatario: 'cliente@test.com',
+      asunto: 'Boleta Propia',
+      contenido: 'Hola',
+      fromName: 'Barbería Reyes',
+      brevoOverride: {
+        apiKey: 'xkeysib-tenant-reyes',
+        senderEmail: 'reyes@gmail.com',
+        senderName: 'Barbería Reyes',
+      },
+    });
+
+    expect(result).toEqual({ success: true, messageId: '<brevo-tenant-1>' });
+    const [, init] = mockFetch.mock.calls[0];
+    expect(init.headers['api-key']).toBe('xkeysib-tenant-reyes');
+    const body = JSON.parse(init.body);
+    expect(body.sender).toEqual({
+      name: 'Barbería Reyes',
+      email: 'reyes@gmail.com',
+    });
+  });
+
   it('devuelve error si BREVO_API_KEY no está configurada', async () => {
     const gateway = new BrevoGateway(crearConfig({}));
 

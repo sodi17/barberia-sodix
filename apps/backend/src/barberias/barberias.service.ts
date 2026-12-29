@@ -15,7 +15,10 @@ import type {
   CrearBarberiaSuperAdminInput,
 } from '@barberia-sodix/shared';
 import type { BarberiasTable } from '../database/schema';
-import type { SmtpOverrideConfig } from '../email/email.interface';
+import type {
+  BrevoOverrideConfig,
+  SmtpOverrideConfig,
+} from '../email/email.interface';
 import { EmailService } from '../email/email.service';
 import { resolverPlantillaEmail } from '../email/templates/template-registry';
 import { decryptSecret, encryptSecret } from '../common/crypto.util';
@@ -85,6 +88,9 @@ export class BarberiasService {
         b.smtp_user || (b.slug === 'sodix' ? process.env.SMTP_USER || null : null),
       tieneSmtpPass: Boolean(
         b.smtp_pass_enc || (b.slug === 'sodix' && process.env.SMTP_PASS),
+      ),
+      tieneBrevoApiKey: Boolean(
+        b.brevo_api_key_enc || (b.slug === 'sodix' && process.env.BREVO_API_KEY),
       ),
       emailFrom:
         b.email_from || (b.slug === 'sodix' ? process.env.EMAIL_FROM || null : null),
@@ -240,6 +246,11 @@ export class BarberiasService {
     if (dto.smtpPass !== undefined) {
       updates.smtp_pass_enc = dto.smtpPass ? encryptSecret(dto.smtpPass.trim()) : null;
     }
+    if (dto.brevoApiKey !== undefined) {
+      updates.brevo_api_key_enc = dto.brevoApiKey
+        ? encryptSecret(dto.brevoApiKey.trim())
+        : null;
+    }
     if (dto.emailFrom !== undefined) updates.email_from = dto.emailFrom ? dto.emailFrom.trim() : null;
     if (dto.plantillaEmail !== undefined) updates.plantilla_email = dto.plantillaEmail.trim() || 'default';
 
@@ -258,6 +269,7 @@ export class BarberiasService {
     replyTo?: string;
     plantillaEmail: string;
     smtpOverride?: SmtpOverrideConfig;
+    brevoOverride?: BrevoOverrideConfig;
   }> {
     const barberia = barberiaId
       ? await this.barberiasRepo.buscarPorId(barberiaId)
@@ -279,11 +291,27 @@ export class BarberiasService {
       };
     }
 
+    let brevoOverride: BrevoOverrideConfig | undefined;
+    if (barberia?.brevo_api_key_enc) {
+      brevoOverride = {
+        apiKey: decryptSecret(barberia.brevo_api_key_enc),
+        senderEmail:
+          barberia.email_from ||
+          barberia.smtp_user ||
+          barberia.email_contacto ||
+          process.env.BREVO_SENDER_EMAIL ||
+          process.env.SMTP_USER ||
+          undefined,
+        senderName: fromName,
+      };
+    }
+
     return {
       fromName,
       replyTo,
       plantillaEmail,
       smtpOverride,
+      brevoOverride,
     };
   }
 
@@ -400,8 +428,11 @@ export class BarberiasService {
     const destino =
       emailDestinoInput?.trim() ||
       emailConfig.replyTo ||
+      emailConfig.brevoOverride?.senderEmail?.match(/<([^>]+)>/)?.[1] ||
+      emailConfig.brevoOverride?.senderEmail ||
       emailConfig.smtpOverride?.user ||
       adminEmailFallback ||
+      process.env.BREVO_SENDER_EMAIL ||
       process.env.SMTP_USER ||
       '';
 
@@ -443,6 +474,7 @@ export class BarberiasService {
         fromName: emailConfig.fromName,
         replyTo: emailConfig.replyTo,
         smtpOverride: emailConfig.smtpOverride,
+        brevoOverride: emailConfig.brevoOverride,
       },
     );
 

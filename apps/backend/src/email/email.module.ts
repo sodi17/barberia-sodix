@@ -18,8 +18,17 @@ import { EmailService } from './email.service';
         brevoGateway: BrevoGateway,
         smtpGateway: SmtpGateway,
       ) => {
-        const brevoKey = (configService.get<string>('BREVO_API_KEY') || '').trim();
-        return brevoKey ? brevoGateway : smtpGateway;
+        const hasGlobalBrevoKey = Boolean(
+          (configService.get<string>('BREVO_API_KEY') || '').trim(),
+        );
+        return {
+          enviar: (options: import('./email.interface').SendEmailOptions) => {
+            if (options.brevoOverride?.apiKey?.trim() || hasGlobalBrevoKey) {
+              return brevoGateway.enviar(options);
+            }
+            return smtpGateway.enviar(options);
+          },
+        };
       },
     },
     EmailService,

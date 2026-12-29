@@ -36,7 +36,8 @@ export class BrevoGateway implements IEmailGateway {
   }
 
   async enviar(options: SendEmailOptions): Promise<EmailResult> {
-    if (!this.apiKey) {
+    const activeApiKey = options.brevoOverride?.apiKey?.trim() || this.apiKey;
+    if (!activeApiKey) {
       return {
         success: false,
         error: 'BREVO_API_KEY no está configurada.',
@@ -59,11 +60,20 @@ export class BrevoGateway implements IEmailGateway {
       };
     }
 
-    const senderName = options.fromName?.trim() || this.defaultSenderName;
+    const parsedOverride = options.brevoOverride?.senderEmail
+      ? this.parseFrom(options.brevoOverride.senderEmail)
+      : undefined;
+    const senderEmail = parsedOverride?.email || this.defaultSenderEmail;
+    const senderName =
+      options.fromName?.trim() ||
+      options.brevoOverride?.senderName?.trim() ||
+      parsedOverride?.name ||
+      this.defaultSenderName;
+
     const payload: Record<string, unknown> = {
       sender: {
         name: senderName,
-        email: this.defaultSenderEmail,
+        email: senderEmail,
       },
       to,
       subject: options.asunto,
@@ -90,7 +100,7 @@ export class BrevoGateway implements IEmailGateway {
           headers: {
             accept: 'application/json',
             'content-type': 'application/json',
-            'api-key': this.apiKey,
+            'api-key': activeApiKey,
           },
           body: JSON.stringify(payload),
           signal: controller.signal,

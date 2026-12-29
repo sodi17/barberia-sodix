@@ -87,6 +87,7 @@ export class BarberiasRepository {
       smtp_secure?: boolean | null;
       smtp_user?: string | null;
       smtp_pass_enc?: string | null;
+      brevo_api_key_enc?: string | null;
       email_from?: string | null;
       plantilla_email?: string;
     },

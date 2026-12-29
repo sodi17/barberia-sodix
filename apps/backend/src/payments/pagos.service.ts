@@ -409,6 +409,7 @@ export class PagosService {
               fromName: emailConfig.fromName,
               replyTo: emailConfig.replyTo,
               smtpOverride: emailConfig.smtpOverride,
+              brevoOverride: emailConfig.brevoOverride,
             }
           : undefined,
       );

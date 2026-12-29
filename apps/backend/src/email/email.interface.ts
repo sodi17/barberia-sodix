@@ -7,6 +7,12 @@ export interface SmtpOverrideConfig {
   from?: string;
 }
 
+export interface BrevoOverrideConfig {
+  apiKey: string;
+  senderEmail?: string;
+  senderName?: string;
+}
+
 export interface SendEmailOptions {
   destinatario: string | string[];
   asunto: string;
@@ -15,6 +21,7 @@ export interface SendEmailOptions {
   fromName?: string;
   replyTo?: string;
   smtpOverride?: SmtpOverrideConfig;
+  brevoOverride?: BrevoOverrideConfig;
 }
 
 export interface EmailResult {

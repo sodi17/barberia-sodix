@@ -193,71 +193,50 @@
           </div>
         </form>
 
-        <!-- Correo de Notificaciones (SMTP propio) y Formato de Boleta -->
+        <!-- Correo de Notificaciones (Brevo API / SMTP propio) y Formato de Boleta -->
         <form @submit.prevent="guardarSmtp" class="bg-surface-marketing border border-border-marketing rounded-2xl p-6 space-y-5">
           <div class="border-b border-border-marketing/60 pb-3">
-            <h2 class="text-base font-bold text-ink-marketing">Correo de Notificaciones (SMTP propio)</h2>
+            <h2 class="text-base font-bold text-ink-marketing">Correo de Notificaciones y Formato de Boleta</h2>
             <p class="text-xs text-muted-marketing mt-1">
-              Configura tu propio correo para que las confirmaciones y boletas salgan desde tu cuenta. La contraseña SMTP se guarda cifrada (AES-256-GCM).
+              Configura tu propia <strong>API Key de Brevo</strong> (recomendado para producción gratuita: 300 correos/día por HTTPS) o tu SMTP propio. Las claves se guardan cifradas (AES-256-GCM).
             </p>
           </div>
 
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Brevo API Key (Recomendado — HTTPS)</h3>
+              <span v-if="barberia.tieneBrevoApiKey" class="text-[11px] font-semibold text-emerald-400">Configurada</span>
+            </div>
+            <p class="text-[11px] text-muted-marketing">
+              Crea tu cuenta gratis en Brevo, verifica tu correo en <em>Senders</em> y pega aquí tu clave API (empieza por <code>xkeysib-...</code>). Si se configura, se usará Brevo automáticamente en lugar de SMTP.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">
+                  Brevo API Key
+                  <span v-if="barberia.tieneBrevoApiKey" class="text-emerald-400 font-normal ml-1">(configurada)</span>
+                </label>
+                <input
+                  v-model="formSmtp.brevoApiKey"
+                  type="password"
+                  placeholder="xkeysib-... (dejar vacío para mantener la actual)"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">Nombre y correo remitente (From)</label>
+                <input
+                  v-model="formSmtp.emailFrom"
+                  type="text"
+                  placeholder="Barbería Reyes <tucorreo@gmail.com>"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-ink-marketing block">Servidor SMTP (Host)</label>
-              <input
-                v-model="formSmtp.smtpHost"
-                type="text"
-                placeholder="smtp.gmail.com"
-                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-ink-marketing block">Puerto SMTP</label>
-              <input
-                v-model.number="formSmtp.smtpPort"
-                type="number"
-                min="1"
-                max="65535"
-                placeholder="465"
-                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-ink-marketing block">Correo remitente (SMTP User)</label>
-              <input
-                v-model="formSmtp.smtpUser"
-                type="email"
-                placeholder="ventas@tubarberia.com"
-                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-ink-marketing block">
-                Contraseña SMTP / Clave de aplicación
-                <span v-if="barberia.tieneSmtpPass" class="text-emerald-400 font-normal ml-1">(configurada)</span>
-              </label>
-              <input
-                v-model="formSmtp.smtpPass"
-                type="password"
-                placeholder="Dejar vacío para mantener la actual"
-                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
-              />
-            </div>
-
-            <div class="space-y-1.5">
-              <label class="text-xs font-bold text-ink-marketing block">Nombre y correo visible (From)</label>
-              <input
-                v-model="formSmtp.emailFrom"
-                type="text"
-                placeholder="Barbería Reyes <ventas@tubarberia.com>"
-                class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs text-ink-marketing focus:outline-none focus:border-accent"
-              />
-            </div>
-
             <div class="space-y-1.5">
               <label class="text-xs font-bold text-ink-marketing block">Formato de boleta / correo</label>
               <select
@@ -270,10 +249,62 @@
             </div>
           </div>
 
-          <label class="flex items-center gap-2 text-xs text-ink-marketing cursor-pointer">
-            <input type="checkbox" v-model="formSmtp.smtpSecure" class="rounded accent-accent" />
-            <span>Usar conexión segura SSL (activar para puerto 465, desactivar para 587)</span>
-          </label>
+          <details class="rounded-xl border border-border-marketing/60 bg-bg-marketing/40 p-4">
+            <summary class="text-xs font-bold text-muted-marketing cursor-pointer select-none">
+              Configuración SMTP clásica (opcional — solo para local o servidores que permitan puertos 465/587)
+            </summary>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">Servidor SMTP (Host)</label>
+                <input
+                  v-model="formSmtp.smtpHost"
+                  type="text"
+                  placeholder="smtp.gmail.com"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">Puerto SMTP</label>
+                <input
+                  v-model.number="formSmtp.smtpPort"
+                  type="number"
+                  min="1"
+                  max="65535"
+                  placeholder="465"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">Correo remitente (SMTP User)</label>
+                <input
+                  v-model="formSmtp.smtpUser"
+                  type="email"
+                  placeholder="ventas@tubarberia.com"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="text-xs font-bold text-ink-marketing block">
+                  Contraseña SMTP / Clave de aplicación
+                  <span v-if="barberia.tieneSmtpPass" class="text-emerald-400 font-normal ml-1">(configurada)</span>
+                </label>
+                <input
+                  v-model="formSmtp.smtpPass"
+                  type="password"
+                  placeholder="Dejar vacío para mantener la actual"
+                  class="w-full rounded-xl border border-border-marketing bg-bg-marketing px-3.5 py-2.5 text-xs font-mono text-ink-marketing focus:outline-none focus:border-accent"
+                />
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-ink-marketing cursor-pointer mt-4">
+              <input type="checkbox" v-model="formSmtp.smtpSecure" class="rounded accent-accent" />
+              <span>Usar conexión segura SSL (activar para puerto 465, desactivar para 587)</span>
+            </label>
+          </details>
 
           <div v-if="msgSmtp" class="p-3 rounded-xl text-xs font-semibold" :class="errSmtp ? 'bg-rose-500/10 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'">
             {{ msgSmtp }}
@@ -294,7 +325,7 @@
             <div>
               <h3 class="text-xs font-bold uppercase tracking-wider text-ink-marketing">Probar correo y formato de boleta</h3>
               <p class="text-[11px] text-muted-marketing mt-0.5">
-                Envía una venta de prueba ficticia (S/ 35.00) usando el SMTP y la plantilla guardados. No registra ningún cobro ni reserva real.
+                Envía una venta de prueba ficticia (S/ 35.00) usando tu Brevo API Key o SMTP y la plantilla guardados. No registra ningún cobro ni reserva real.
               </p>
             </div>
             <div class="flex flex-col sm:flex-row gap-2.5">
@@ -370,6 +401,7 @@ const formSmtp = ref({
   smtpSecure: true,
   smtpUser: '',
   smtpPass: '',
+  brevoApiKey: '',
   emailFrom: '',
   plantillaEmail: 'default',
 });
@@ -474,6 +506,9 @@ async function guardarSmtp() {
     if (formSmtp.value.smtpPass.trim()) {
       payload.smtpPass = formSmtp.value.smtpPass.trim();
     }
+    if (formSmtp.value.brevoApiKey.trim()) {
+      payload.brevoApiKey = formSmtp.value.brevoApiKey.trim();
+    }
 
     const res = await fetch('/api/admin/barberia/smtp', {
       method: 'PUT',
@@ -484,6 +519,7 @@ async function guardarSmtp() {
     if (!res.ok) throw new Error(data?.error?.message || 'Error al guardar configuración de correo.');
     barberia.value = data;
     formSmtp.value.smtpPass = '';
+    formSmtp.value.brevoApiKey = '';
     msgSmtp.value = 'Configuración de correo y boleta guardada correctamente.';
   } catch (err: any) {
     errSmtp.value = true;

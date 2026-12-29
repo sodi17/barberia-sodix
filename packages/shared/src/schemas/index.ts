@@ -1306,6 +1306,7 @@ export const actualizarCredencialesSmtpSchema = z
     smtpSecure: z.boolean().nullable().optional(),
     smtpUser: z.string().max(255).nullable().optional(),
     smtpPass: z.string().max(255).nullable().optional(),
+    brevoApiKey: z.string().max(512).nullable().optional(),
     emailFrom: z.string().max(255).nullable().optional(),
     plantillaEmail: z.string().min(1).max(50).optional(),
   })
@@ -1343,6 +1344,7 @@ export interface BarberiaAdminDto extends BarberiaPublicaDto {
   smtpSecure: boolean | null;
   smtpUser: string | null;
   tieneSmtpPass: boolean;
+  tieneBrevoApiKey: boolean;
   emailFrom: string | null;
   plantillaEmail: string;
   dominioCustom: string | null;
