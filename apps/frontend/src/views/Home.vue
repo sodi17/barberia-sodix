@@ -21,7 +21,7 @@
 
         <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
           <RouterLink
-            to="/reservar"
+            :to="ruta('/reservar')"
             class="bg-primary hover:bg-primary-hover text-primary-foreground font-bold px-8 py-4 rounded-md text-base tracking-wide transition-all shadow-lg hover:shadow-primary/30 flex items-center justify-center gap-2"
           >
             <Calendar class="w-5 h-5" />
@@ -197,6 +197,7 @@ try {
 }
 
 const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
+const ruta = (path: string) => (tenantStore?.tenantPath ? tenantStore.tenantPath(path) : path);
 
 // 4. Datos del local (dinámicos por tenant con fallback)
 const INFORMACION_LOCAL = computed(() => ({

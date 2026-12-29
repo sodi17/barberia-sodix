@@ -60,7 +60,7 @@
             Puedes elegir a tu estilista de preferencia o seleccionar cualquiera disponible al reservar.
           </p>
           <RouterLink
-            to="/reservar"
+            :to="ruta('/reservar')"
             class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-primary-foreground font-bold px-8 py-3.5 rounded-md text-base transition-all shadow-lg hover:shadow-primary/30"
           >
             <Scissors class="w-5 h-5" />
@@ -99,6 +99,7 @@ try {
   tenantStore = null;
 }
 const nombreBarberia = computed(() => tenantStore?.nombre || 'Barbería Sodix');
+const ruta = (path: string) => (tenantStore?.tenantPath ? tenantStore.tenantPath(path) : path);
 
 const peluqueros = ref<Peluquero[]>([]);
 const cargando = ref(true);

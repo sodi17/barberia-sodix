@@ -18,7 +18,7 @@
         </RouterLink>
 
         <RouterLink
-          to="/servicios"
+          :to="ruta('/servicios')"
           class="transition-colors hover:text-accent"
           :class="currentPath === '/servicios' ? 'text-accent font-semibold' : 'text-ink-marketing'"
         >
@@ -26,7 +26,7 @@
         </RouterLink>
 
         <RouterLink
-          to="/peluqueros"
+          :to="ruta('/peluqueros')"
           class="transition-colors hover:text-accent"
           :class="currentPath === '/peluqueros' ? 'text-accent font-semibold' : 'text-ink-marketing'"
         >
@@ -220,7 +220,7 @@
 
         <!-- Botón CTA Reservar (Siempre visible) -->
         <RouterLink
-          to="/reservar"
+          :to="ruta('/reservar')"
           @click="cerrarTodo"
           class="bg-accent hover:bg-accent-hover text-bg-marketing font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-md transition-all shadow-sm shadow-accent/20 hover:shadow-accent/40 active:scale-[0.98] inline-flex items-center gap-1.5"
           data-testid="btn-cta-reservar"
@@ -256,7 +256,7 @@
       </RouterLink>
 
       <RouterLink
-        to="/servicios"
+        :to="ruta('/servicios')"
         @click="cerrarTodo"
         class="block py-2 text-sm font-medium transition-colors hover:text-accent"
         :class="currentPath === '/servicios' ? 'text-accent font-semibold' : 'text-ink-marketing'"
@@ -265,7 +265,7 @@
       </RouterLink>
 
       <RouterLink
-        to="/peluqueros"
+        :to="ruta('/peluqueros')"
         @click="cerrarTodo"
         class="block py-2 text-sm font-medium transition-colors hover:text-accent"
         :class="currentPath === '/peluqueros' ? 'text-accent font-semibold' : 'text-ink-marketing'"
@@ -472,6 +472,7 @@ try {
 }
 
 const nombreMarca = computed(() => tenantStore?.nombreCorto || 'SODIX');
+const ruta = (path: string) => (tenantStore?.tenantPath ? tenantStore.tenantPath(path) : path);
 
 const estaAutenticado = computed(() => Boolean(authStore?.isAuthenticated));
 const usuarioActual = computed(() => authStore?.user || null);
